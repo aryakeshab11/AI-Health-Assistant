@@ -1,36 +1,50 @@
 from __future__ import annotations
 
 import os
-import hashlib
+import uuid
 from datetime import datetime, timedelta
-from typing import Optional
+from fastapi import APIRouter, HTTPException, Request, Depends
 
-from fastapi import APIRouter, HTTPException, Request
+try:
+    import stripe
+except Exception:
+    stripe = None
+
+from app.db import SessionLocal, init_db
+from app.models import License
 
 router = APIRouter(prefix="/payments", tags=["payments"]) 
 
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY")
 STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET")
 
-try:
-    import stripe
+if stripe and STRIPE_SECRET_KEY:
     stripe.api_key = STRIPE_SECRET_KEY
+
+# Ensure DB tables exist
+try:
+    init_db()
 except Exception:
-    stripe = None
+    pass
 
 
-# Simple license model helper (replace with real DB model integration)
-LICENSES_DIR = "data/licenses"
-os.makedirs(LICENSES_DIR, exist_ok=True)
-
-
-def _write_license_record(record: dict):
-    import json, uuid
+def _create_license(session, **kwargs) -> str:
     key = uuid.uuid4().hex
-    record_path = os.path.join(LICENSES_DIR, f"{key}.json")
-    with open(record_path, "w", encoding="utf-8") as fh:
-        json.dump(record, fh)
-    return key
+    lic = License(
+        license_key=key,
+        user_id=kwargs.get("user_id"),
+        provider=kwargs.get("provider"),
+        amount_usd=kwargs.get("amount_usd", 0.0),
+        currency=kwargs.get("currency", "USD"),
+        amount_local=kwargs.get("amount_local"),
+        session_id=kwargs.get("session_id"),
+        trial_expires_at=kwargs.get("trial_expires_at"),
+        active=kwargs.get("active", True),
+    )
+    session.add(lic)
+    session.commit()
+    session.refresh(lic)
+    return lic.license_key
 
 
 @router.post("/checkout")
@@ -39,11 +53,8 @@ async def create_checkout(request: Request):
         raise HTTPException(status_code=503, detail="Stripe library not configured on server.")
     body = await request.json()
     country = body.get("country") or "US"
-    # canonical USD price: 1 USD
     price_usd_cents = 100
-    # create checkout session
     try:
-        # Use Stripe Checkout
         session = stripe.checkout.Session.create(
             payment_method_types=["card"],
             line_items=[{"price_data": {"currency": "usd", "product_data": {"name": "AI-Health-Coach Lifetime"}, "unit_amount": price_usd_cents}, "quantity": 1}],
@@ -68,17 +79,17 @@ async def stripe_webhook(request: Request):
         raise HTTPException(status_code=400, detail=f"Webhook error: {e}")
 
     if event["type"] == "checkout.session.completed":
-        session = event["data"]["object"]
-        # create a license record
-        record = {
-            "provider": "stripe",
-            "amount_usd": session.get("amount_total") / 100.0 if session.get("amount_total") else 1.0,
-            "currency": session.get("currency") or "usd",
-            "created_at": datetime.utcnow().isoformat(),
-            "session_id": session.get("id"),
-        }
-        key = _write_license_record(record)
-        # in a real app, attach license to user account
+        obj = event["data"]["object"]
+        db = SessionLocal()
+        try:
+            amount_usd = 0.0
+            currency = obj.get("currency") or "usd"
+            session_id = obj.get("id")
+            if obj.get("amount_total"):
+                amount_usd = obj.get("amount_total") / 100.0
+            key = _create_license(db, provider="stripe", amount_usd=amount_usd, currency=currency, session_id=session_id)
+        finally:
+            db.close()
     return {"status": "ok"}
 
 
@@ -86,14 +97,10 @@ async def stripe_webhook(request: Request):
 async def start_trial(request: Request):
     body = await request.json()
     user_id = body.get("user_id") or "anonymous"
-    record = {
-        "provider": "trial",
-        "user_id": user_id,
-        "amount_usd": 0.0,
-        "currency": "USD",
-        "created_at": datetime.utcnow().isoformat(),
-        "trial_expires_at": (datetime.utcnow() + timedelta(days=7)).isoformat(),
-        "active": True,
-    }
-    key = _write_license_record(record)
-    return {"license_key": key, "trial_expires_at": record["trial_expires_at"]}
+    db = SessionLocal()
+    try:
+        trial_expires = datetime.utcnow() + timedelta(days=7)
+        key = _create_license(db, provider="trial", user_id=user_id, amount_usd=0.0, currency="USD", trial_expires_at=trial_expires)
+    finally:
+        db.close()
+    return {"license_key": key, "trial_expires_at": trial_expires.isoformat()}
