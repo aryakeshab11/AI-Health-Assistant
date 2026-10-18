@@ -1,0 +1,9 @@
+title = "Default Gitleaks rules"
+[precommit]
+commit = true
+
+[[rules]]
+description = "Generic API keys"
+regex = '''(?i)(?:api_key|apikey|access_token|secret_key|secret)")
+[allowlist]
+paths = [".github/workflows/**"]
