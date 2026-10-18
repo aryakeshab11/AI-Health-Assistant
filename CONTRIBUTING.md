@@ -1,76 +1,32 @@
-# Contributing to AI-Health-Coach
+# Contributing
 
-Thanks for your interest in contributing to AI-Health-Coach. This project is still in its early stages, so we especially value thoughtful documentation, clean code, and user-focused improvements.
-
-## Code of conduct
-
-Please read and follow our [Code of Conduct](CODE_OF_CONDUCT.md). We expect all contributors to engage respectfully and professionally.
-
-## Ways to contribute
-
-You can help by:
-
-- improving documentation
-- identifying and fixing bugs
-- adding tests
-- suggesting product or UX improvements
-- helping with frontend, backend, or AI integration work
-- contributing to design, architecture, or research
-
-## Development workflow
-
-1. Fork the repository and create a feature branch.
-2. Create or update tests when changing behavior.
-3. Keep changes focused and easy to review.
-4. Run validation checks before submitting your pull request.
-5. Open a PR using the repository template and explain the problem being solved.
-
-## Recommended stack
-
-The project currently targets:
-
-- Backend: Python + FastAPI
-- Frontend: React + Vite
-- Database: SQLite for early development
-- AI integration: OpenAI-compatible API or similar LLM provider
-
-## Local setup
-
-1. Clone the repository.
-2. Create a virtual environment for the backend if needed.
-3. Install dependencies for the backend and frontend.
-4. Start the application using the project’s recommended local development commands.
-5. Confirm the app runs before submitting changes.
-
-## Pull request expectations
-
-Your pull request should:
-
-- describe the issue or feature being addressed
-- explain what changed and why
-- include any relevant tests or validation steps
-- avoid unrelated files or scope creep
-- follow the project’s coding and documentation standards
+Thanks for your interest in contributing to AI-Health-Coach! We welcome contributions from the community. Please follow the guidelines below to help us process issues and pull requests efficiently.
 
 ## Issue reporting
+- Search existing issues before opening a new one.
+- Use the provided issue templates (Bug report, Feature request, Question).
+- Provide reproducible steps, environment information, and logs where applicable.
 
-When opening an issue, include:
+## Bug reports
+- Fill out the Bug report template in full. Include stack traces and version information.
 
-- a brief description of the problem or request
-- reproduction steps if applicable
-- expected behavior
-- actual behavior
-- environment details (browser, OS, tooling, etc.)
-- screenshots or logs when helpful
+## Feature requests
+- Use the Feature request template and explain the use case and alternatives.
 
-## Documentation expectations
+## Pull requests
+- Fork the repo and create a feature branch with a descriptive name: `feature/your-feature` or `chore/issue-management`.
+- Keep changes small and focused.
+- Run tests locally and ensure `pytest` passes.
+- Include tests for new behavior where feasible.
+- Follow code style: format with `black` and import-sort with `isort`.
 
-If you change behavior, configuration, or setup, update the relevant documentation.
+## Labels and triage
+- New issues are automatically labeled `triage` and receive a short welcome comment.
+- The repository uses a stale policy to close inactive issues after 60 days (with a 7-day warning).
 
-## Security and privacy
+## Security
+- Do not include secrets, credentials, or personal data in issues or PRs.
+- For security vulnerabilities, please contact the maintainers privately.
 
-Please do not expose secrets or real user data in issues, commits, or PRs. Use environment variables and secure configuration practices for any health-related or AI-related functionality.
-
-## Questions
-
-If you’re unsure where to start, open a discussion or ask in an issue labeled `help wanted` or `good first issue`.
+## Code of Conduct
+By participating in this project you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md) if present. Be respectful and kind.
