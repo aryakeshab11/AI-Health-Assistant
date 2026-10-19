@@ -1,0 +1,51 @@
+Assumption,Value,Notes
+base_price_usd,3.99,Price per semiannual billing period for Base plan
+billing_interval_months,6,Semiannual billing interval for Base
+annual_price_base_usd,7.98,Annualized price for Base (3.99 * 2)
+pro_price_monthly_usd,9.99,Pro monthly price
+pro_price_annual_usd,119.88,Annualized Pro price (9.99 * 12)
+paid_conversion_rate,0.02,Proportion of MAU who convert to any paid plan
+paid_split_base_pct,0.85,Proportion of paid users on Base
+paid_split_pro_pct,0.15,Proportion of paid users on Pro
+free_queries_per_user_per_month,15,Queries per month for Free users
+base_queries_per_user_per_month,60,Queries per month for Base users
+pro_queries_per_user_per_month,300,Queries per month for Pro users
+llm_cost_free_per_query_usd,0.02,Cost per query for the cheap/default model used by Free
+llm_cost_base_per_query_usd,0.03,Average cost per Base query
+llm_cost_pro_per_query_usd,0.10,Average cost per Pro query (higher-quality model)
+infra_cost_per_mau_per_month_usd,0.50,Hosting/infra cost per MAU per month
+stripe_fee_rate,0.029,Stripe percent fee
+stripe_fixed_fee_usd,0.30,Stripe fixed fee per charge
+support_reserve_rate,0.25,Fraction of net revenue reserved for support (internal)
+staff_cost_per_year_usd,240000,Annual staff cost baseline (dev + ops + support)
+
+
+# Scenario table (rows: MAU scenarios)
+MAU,PaidUsers,BasePaid,ProPaid,GrossRevenueUSD,StripeFeesUSD,NetAfterFeesUSD,SupportReserveUSD,RemainingAfterSupportUSD,LLMCostUSD,InfraCostUSD,StaffCostUSD,NetMarginUSD
+1000,20,17.0,3.0,495.30,35.33,459.97,114.99,344.98,4975.20,6000.00,240000.00,-250630.20
+10000,200,170.0,30.0,4953.00,353.28,4599.72,1149.93,3449.79,49752.00,60000.00,240000.00,-346302.21
+50000,1000,850.0,150.0,24900.00,1782.88,23117.12,5779.28,17337.84,248760.00,300000.00,240000.00,-771422.16
+100000,2000,1700.0,300.0,49800.00,3565.76,46234.24,11558.56,34675.68,497520.00,600000.00,240000.00,-1306304.32
+
+
+# Sensitivity: conversion rate impact (MAU fixed at 10000)
+ConversionRate,PaidUsers,BasePaid,ProPaid,GrossRevenueUSD
+0.01,100,85.0,15.0,2476.50
+0.02,200,170.0,30.0,4953.00
+0.05,500,425.0,75.0,12382.50
+0.10,1000,850.0,150.0,24765.00
+
+
+# Notes
+# - Calculations used:
+#   * PaidUsers = MAU * PaidConversionRate
+#   * BasePaid = PaidUsers * paid_split_base_pct
+#   * ProPaid = PaidUsers * paid_split_pro_pct
+#   * GrossRevenue = BasePaid * annual_price_base_usd + ProPaid * pro_price_annual_usd
+#   * StripeFees approximated annually as: BasePaid * (stripe_fee_per_base_payment * 2) + ProPaid * (stripe_fee_per_pro_payment * 12)
+#       where stripe_fee_per_base_payment = stripe_fee_rate*3.99 + stripe_fixed_fee
+#             stripe_fee_per_pro_payment = stripe_fee_rate*9.99 + stripe_fixed_fee
+#   * LLMCost per user per year calculated as queries_per_month * cost_per_query * 12 for each plan
+#   * InfraCost = MAU * infra_cost_per_mau_per_month_usd * 12
+#   * NetMargin = RemainingAfterSupport - LLMCost - InfraCost - StaffCost
+# - All numbers are illustrative. Edit the assumptions above (top section) to recompute scenarios.
