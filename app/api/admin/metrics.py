@@ -1,7 +1,7 @@
 # Admin metrics endpoints (FastAPI example)
-# app/api/admin/metrics.py
+# Keep these simple; production should use auth/role checks.
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import create_engine, text
 import os
 
@@ -9,18 +9,19 @@ router = APIRouter(prefix='/admin')
 DATABASE_URL = os.getenv('DATABASE_URL')
 _engine = create_engine(DATABASE_URL) if DATABASE_URL else None
 
-@router.get('/metrics/summary')
-def metrics_summary():
+@router.get('/metrics')
+def metrics():
     if _engine is None:
-        return { 'error': 'DATABASE_URL not configured' }
-
+        raise HTTPException(status_code=500, detail='DATABASE_URL not configured')
     with _engine.connect() as conn:
-        mrr = conn.execute(text("SELECT COUNT(*) as subs FROM subscriptions WHERE status='active' ")).fetchone()
-        users = conn.execute(text("SELECT COUNT(DISTINCT user_id) as users FROM usage_events")).fetchone()
-        tokens = conn.execute(text("SELECT COALESCE(SUM(tokens),0) as tokens FROM usage_events")).fetchone()
+        subs = conn.execute(text("SELECT COUNT(*) FROM subscriptions WHERE status='active' ")).scalar()
+        distinct_users = conn.execute(text("SELECT COUNT(DISTINCT user_id) FROM usage_events")).scalar()
+        total_tokens = conn.execute(text("SELECT COALESCE(SUM(tokens), 0) FROM usage_events")).scalar()
+        spend = conn.execute(text("SELECT COALESCE(SUM(estimated_cost_cents), 0) FROM usage_events")).scalar()
 
     return {
-        'active_subscriptions': int(mrr[0]) if mrr else 0,
-        'distinct_users_tracked': int(users[0]) if users else 0,
-        'total_tokens': int(tokens[0]) if tokens else 0
+        'active_subscriptions': int(subs or 0),
+        'distinct_users_tracked': int(distinct_users or 0),
+        'total_tokens': int(total_tokens or 0),
+        'estimated_spend_cents': int(spend or 0)
     }
