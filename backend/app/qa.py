@@ -19,17 +19,9 @@ class QARequest(BaseModel):
     k: int = 5
 
 
-class Source(BaseModel):
-    doc_id: int
-    sha256: str
-    source_file: str
-    row_index: int
-    snippet: str
-
-
 class QAResponse(BaseModel):
     answer: str
-    sources: list[Source]
+    sources: list[str]
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -59,9 +51,9 @@ def _embed_query(query: str) -> np.ndarray:
     return np.asarray([embedding], dtype="float32")
 
 
-def _retrieve(query: str, k: int = 5) -> list[dict]:
+def _retrieve(query: str, k: int = 5) -> list[str]:
     index, metadata = _load_index()
-    docs = metadata
+    docs = metadata.get("docs", [])
     if not docs:
         return []
     q = _embed_query(query)
@@ -69,8 +61,7 @@ def _retrieve(query: str, k: int = 5) -> list[dict]:
     retrieved = []
     for doc_id in ids[0]:
         if 0 <= int(doc_id) < len(docs):
-            doc = docs[int(doc_id)]
-            retrieved.append(doc)
+            retrieved.append(docs[int(doc_id)])
     return retrieved
 
 
@@ -92,18 +83,6 @@ def ask_question(payload: QARequest) -> QAResponse:
     if not contexts:
         raise HTTPException(status_code=503, detail="No indexed data available for retrieval.")
 
-    prompt = build_prompt(payload.query.strip(), [c["text"] for c in contexts])
+    prompt = build_prompt(payload.query.strip(), contexts)
     answer = call_llm(prompt, goals=[], context={"retrieved_count": len(contexts)})
-
-    sources = []
-    for c in contexts:
-        snippet = c["text"][:400]
-        sources.append({
-            "doc_id": c["doc_id"],
-            "sha256": c["sha256"],
-            "source_file": c["source_file"],
-            "row_index": c["row_index"],
-            "snippet": snippet,
-        })
-
-    return QAResponse(answer=answer, sources=sources)
+    return QAResponse(answer=answer, sources=contexts)
