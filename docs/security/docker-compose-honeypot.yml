@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  cowrie:
+    image: cowrie/cowrie:latest
+    restart: unless-stopped
+    container_name: cowrie
+    ports:
+      - "2222:2222" # ssh on alternative port
+      - "2323:2323" # telnet
+    volumes:
+      - ./honeypot/cowrie/data:/cowrie/data
+      - ./honeypot/cowrie/etc:/cowrie/etc
+    environment:
+      - COWRIE_TELNET_PORT=2323
+      - COWRIE_SSH_PORT=2222
+
+  http-sink:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    container_name: honeypot-http-sink
+    ports:
+      - "8080:80"
+    volumes:
+      - ./honeypot/sink:/usr/share/nginx/html:ro
+
+# Notes:
+# - This stack is intentionally small. Cowrie captures SSH/Telnet interactions and can store logs in data/.
+# - Configure cowrie in ./honeypot/cowrie/etc/cowrie.cfg as needed.
+# - Do not expose these services beyond the isolated lab. Map ports to hosts only within the lab network.
