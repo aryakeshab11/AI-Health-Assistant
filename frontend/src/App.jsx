@@ -1,10 +1,62 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+
+const STORAGE_KEY = 'ai-health-coach-profile'
+
+const AGENT_META = {
+  general_wellness: { label: 'General wellness', displayName: 'General wellness' },
+  diabetes: { label: 'Tuna', displayName: 'Tuna — Diabetes intelligence' },
+  heart_health: { label: 'Suna', displayName: 'Suna — Heart disease intelligence' },
+  safety_triage: { label: 'Safety triage', displayName: 'Safety triage' },
+}
+
+const HEALTH_OPTIONS = [
+  { value: 'general_wellness', label: 'General wellness' },
+  { value: 'diabetes', label: 'Diabetes' },
+  { value: 'heart_health', label: 'Heart health' },
+]
 
 function App() {
   const [message, setMessage] = useState('')
   const [goals, setGoals] = useState('sleep, hydration')
   const [reply, setReply] = useState('')
   const [loading, setLoading] = useState(false)
+  const [healthFocus, setHealthFocus] = useState('general_wellness')
+  const [activeAgent, setActiveAgent] = useState('general_wellness')
+  const [safetyWarning, setSafetyWarning] = useState('')
+
+  useEffect(() => {
+    const savedProfile = window.localStorage.getItem(STORAGE_KEY)
+    if (!savedProfile) return
+
+    try {
+      const parsed = JSON.parse(savedProfile)
+      if (parsed.healthFocus) setHealthFocus(parsed.healthFocus)
+      if (parsed.activeAgent) setActiveAgent(parsed.activeAgent)
+    } catch (error) {
+      console.warn('Failed to parse saved profile:', error)
+    }
+  }, [])
+
+  useEffect(() => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ healthFocus, activeAgent }),
+    )
+  }, [healthFocus, activeAgent])
+
+  const goalList = useMemo(
+    () => goals.split(',').map((goal) => goal.trim()).filter(Boolean),
+    [goals],
+  )
+
+  const activeAgentMeta = AGENT_META[activeAgent] || AGENT_META.general_wellness
+
+  const setAgent = (agentName) => {
+    setActiveAgent(agentName)
+    if (agentName === 'diabetes') setHealthFocus('diabetes')
+    if (agentName === 'heart_health') setHealthFocus('heart_health')
+    if (agentName === 'general_wellness') setHealthFocus('general_wellness')
+  }
 
   const sendMessage = async () => {
     if (!message.trim()) return
@@ -19,8 +71,10 @@ function App() {
         },
         body: JSON.stringify({
           message,
-          goals: goals.split(',').map((goal) => goal.trim()).filter(Boolean),
-          context: { source: 'frontend-demo' },
+          goals: goalList,
+          context: { source: 'frontend-demo', health_focus: healthFocus },
+          user_profile: { health_focus: healthFocus },
+          selected_agent: activeAgent,
         }),
       })
 
@@ -30,11 +84,20 @@ function App() {
 
       const data = await response.json()
       setReply(data.reply)
+      setActiveAgent(data.active_agent || activeAgent)
+      setSafetyWarning(data.safety_warning || '')
+      if (data.active_agent) {
+        setHealthFocus(
+          data.active_agent === 'safety_triage' ? healthFocus : data.active_agent,
+        )
+      }
     } catch (error) {
       setReply(
         'The backend is not running yet. Start the FastAPI server and then try again. ' +
           error.message,
       )
+      setActiveAgent('general_wellness')
+      setSafetyWarning('')
     } finally {
       setLoading(false)
     }
@@ -44,7 +107,46 @@ function App() {
     <div className="app-shell">
       <div className="panel">
         <h1>AI Health Coach</h1>
-        <p className="subtitle">MVP conversation and wellness coaching demo</p>
+        <p className="subtitle">MVP conversation with multi-agent routing</p>
+
+        <div className="onboarding-card" style={{ marginBottom: 16 }}>
+          <h2 style={{ marginBottom: 8 }}>Choose your focus</h2>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {HEALTH_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => {
+                  setHealthFocus(option.value)
+                  setActiveAgent(option.value === 'general_wellness' ? 'general_wellness' : option.value)
+                }}
+                style={{
+                  background: healthFocus === option.value ? '#2d6cdf' : '#eef2ff',
+                  color: healthFocus === option.value ? '#fff' : '#1f2937',
+                  border: 'none',
+                  borderRadius: 999,
+                  padding: '8px 12px',
+                  cursor: 'pointer',
+                }}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="agent-switcher" style={{ marginBottom: 12 }}>
+          <strong>Switch agent:</strong>
+          <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+            <button type="button" onClick={() => setAgent('general_wellness')}>General wellness</button>
+            <button type="button" onClick={() => setAgent('diabetes')}>Tuna — Diabetes</button>
+            <button type="button" onClick={() => setAgent('heart_health')}>Suna — Heart disease</button>
+          </div>
+        </div>
+
+        <div className="agent-badge" style={{ marginBottom: 12 }}>
+          <strong>Active agent:</strong> {activeAgentMeta.displayName}
+        </div>
 
         <label htmlFor="goals">Goals</label>
         <input
@@ -60,14 +162,20 @@ function App() {
           rows={6}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="Ask about sleep, recovery, nutrition, or daily wellness habits..."
+          placeholder="Ask about sleep, blood sugar, heart health, or daily wellbeing..."
         />
 
         <button onClick={sendMessage} disabled={loading}>
           {loading ? 'Sending...' : 'Ask the coach'}
         </button>
 
-        <div className="reply-box">
+        {safetyWarning && (
+          <div className="safety-box" style={{ marginTop: 16, padding: 12, borderRadius: 8, background: '#fff1f2', color: '#991b1b' }}>
+            {safetyWarning}
+          </div>
+        )}
+
+        <div className="reply-box" style={{ marginTop: 16 }}>
           <h2>Coach response</h2>
           <p>{reply || 'Your response will appear here.'}</p>
         </div>
