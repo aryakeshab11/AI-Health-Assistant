@@ -1,4 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import {
+  getClientTimezone,
+  getCurrentTimeForUser,
+  getGreetingForUser,
+} from './timezone'
 
 const STORAGE_KEY = 'ai-health-coach-profile'
 
@@ -23,6 +28,7 @@ function App() {
   const [healthFocus, setHealthFocus] = useState('general_wellness')
   const [activeAgent, setActiveAgent] = useState('general_wellness')
   const [safetyWarning, setSafetyWarning] = useState('')
+  const [userTimezone, setUserTimezone] = useState(() => getClientTimezone())
 
   useEffect(() => {
     const savedProfile = window.localStorage.getItem(STORAGE_KEY)
@@ -32,6 +38,7 @@ function App() {
       const parsed = JSON.parse(savedProfile)
       if (parsed.healthFocus) setHealthFocus(parsed.healthFocus)
       if (parsed.activeAgent) setActiveAgent(parsed.activeAgent)
+      if (parsed.timezone) setUserTimezone(parsed.timezone)
     } catch (error) {
       console.warn('Failed to parse saved profile:', error)
     }
@@ -40,9 +47,9 @@ function App() {
   useEffect(() => {
     window.localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ healthFocus, activeAgent }),
+      JSON.stringify({ healthFocus, activeAgent, timezone: userTimezone }),
     )
-  }, [healthFocus, activeAgent])
+  }, [healthFocus, activeAgent, userTimezone])
 
   const goalList = useMemo(
     () => goals.split(',').map((goal) => goal.trim()).filter(Boolean),
@@ -50,6 +57,8 @@ function App() {
   )
 
   const activeAgentMeta = AGENT_META[activeAgent] || AGENT_META.general_wellness
+  const greeting = getGreetingForUser(userTimezone)
+  const currentLocalTime = getCurrentTimeForUser(userTimezone)
 
   const setAgent = (agentName) => {
     setActiveAgent(agentName)
@@ -73,7 +82,7 @@ function App() {
           message,
           goals: goalList,
           context: { source: 'frontend-demo', health_focus: healthFocus },
-          user_profile: { health_focus: healthFocus },
+          user_profile: { health_focus: healthFocus, timezone: userTimezone },
           selected_agent: activeAgent,
         }),
       })
@@ -107,7 +116,12 @@ function App() {
     <div className="app-shell">
       <div className="panel">
         <h1>AI Health Coach</h1>
-        <p className="subtitle">MVP conversation with multi-agent routing</p>
+        <p className="subtitle">
+          {greeting} — {currentLocalTime}
+        </p>
+        <p className="subtitle" style={{ marginTop: 4 }}>
+          Local timezone: {userTimezone}
+        </p>
 
         <div className="onboarding-card" style={{ marginBottom: 16 }}>
           <h2 style={{ marginBottom: 8 }}>Choose your focus</h2>
