@@ -22,7 +22,9 @@ def route_message(message: str, selected_agent: str | None = None, user_profile:
         return "diabetes"
     if "heart" in focus or any(token in text for token in ["heart", "blood pressure", "cardio", "cholesterol", "cardiovascular"]):
         return "heart_health"
-    return "general_wellness"
+    if "cancer" in focus or any(token in text for token in ["cancer", "tumor", "oncology", "screening", "chemo", "radiation"]):
+        return "muna"
+    return "zuna"
 
 
 def build_agent_response(
@@ -43,4 +45,10 @@ def build_agent_response(
         return agent_name, build_diabetes_response(message, goals=goals or [])
     if agent_name == "heart_health":
         return agent_name, build_heart_health_response(message, goals=goals or [])
+    if agent_name == "muna":
+        return agent_name, (
+            "Cancer-focused coaching: use a structured screening and symptom review process, track follow-ups, "
+            "stay alert for significant changes, and discuss any new or worsening symptoms promptly with a clinician. "
+            "This is general education and not a diagnosis."
+        )
     return agent_name, build_general_wellness_response(message, goals=goals or [])

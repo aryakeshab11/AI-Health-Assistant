@@ -1,194 +1,249 @@
- :root {
-  --bg-start: #f0fdf4;
-  --bg-end: #ecfeff;
-  --panel-bg: rgba(255, 255, 255, 0.9);
-  --panel-border: rgba(15, 23, 42, 0.08);
-  --panel-shadow: rgba(15, 23, 42, 0.08);
-  --text: #0f172a;
-  --muted: #475569;
-  --field-bg: #ffffff;
-  --field-border: #cbd5e1;
-  --field-text: #0f172a;
-  --segment-bg: #eef2ff;
-  --segment-text: #1f2937;
-  --segment-active-bg: #2d6cdf;
-  --segment-active-text: #ffffff;
-  --button-bg-start: #22c55e;
-  --button-bg-end: #0ea5e9;
-  --button-text: #ffffff;
-  --reply-bg: #f8fafc;
-  --reply-border: #e2e8f0;
-  --safety-bg: #fff1f2;
-  --safety-text: #991b1b;
+import { useEffect, useMemo, useState } from 'react'
+import {
+  getClientTimezone,
+  getCurrentTimeForUser,
+  getGreetingForUser,
+} from './timezone'
+
+const STORAGE_KEY = 'ai-health-coach-profile'
+const THEME_KEY = 'ai-health-coach-theme'
+
+const AGENT_META = {
+  zuna: { label: 'Zuna', displayName: 'Zuna — General wellness' },
+  diabetes: { label: 'Tuna', displayName: 'Tuna — Diabetes intelligence' },
+  heart_health: { label: 'Suna', displayName: 'Suna — Heart health intelligence' },
+  muna: { label: 'Muna', displayName: 'Muna — Cancer support' },
+  safety_triage: { label: 'Safety triage', displayName: 'Safety triage' },
 }
 
-:root[data-theme='dark'] {
-  --bg-start: #020817;
-  --bg-end: #0f172a;
-  --panel-bg: rgba(15, 23, 42, 0.9);
-  --panel-border: rgba(148, 163, 184, 0.2);
-  --panel-shadow: rgba(2, 6, 23, 0.6);
-  --text: #e2e8f0;
-  --muted: #cbd5e1;
-  --field-bg: #0f172a;
-  --field-border: #334155;
-  --field-text: #e2e8f0;
-  --segment-bg: #1e293b;
-  --segment-text: #e2e8f0;
-  --segment-active-bg: #3b82f6;
-  --segment-active-text: #ffffff;
-  --button-bg-start: #16a34a;
-  --button-bg-end: #0284c7;
-  --button-text: #ffffff;
-  --reply-bg: #0f172a;
-  --reply-border: rgba(148, 163, 184, 0.2);
-  --safety-bg: rgba(127, 29, 29, 0.25);
-  --safety-text: #fecaca;
-}
+const HEALTH_OPTIONS = [
+  { value: 'zuna', label: 'General wellness' },
+  { value: 'diabetes', label: 'Diabetes' },
+  { value: 'heart_health', label: 'Heart health' },
+  { value: 'muna', label: 'Cancer support' },
+]
 
-body {
-  margin: 0;
-  font-family: Inter, Arial, sans-serif;
-  background: linear-gradient(135deg, var(--bg-start), var(--bg-end));
-  color: var(--text);
-  transition: background 0.2s ease, color 0.2s ease;
-}
+const THEME_OPTIONS = [
+  { value: 'system', label: 'System default' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+]
 
-* {
-  box-sizing: border-box;
-}
+function App() {
+  const [message, setMessage] = useState('')
+  const [goals, setGoals] = useState('sleep, hydration')
+  const [reply, setReply] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [healthFocus, setHealthFocus] = useState('zuna')
+  const [activeAgent, setActiveAgent] = useState('zuna')
+  const [safetyWarning, setSafetyWarning] = useState('')
+  const [userTimezone, setUserTimezone] = useState(() => getClientTimezone())
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = window.localStorage.getItem(THEME_KEY)
+    return savedTheme || 'system'
+  })
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
+  useEffect(() => {
+    const savedProfile = window.localStorage.getItem(STORAGE_KEY)
+    if (!savedProfile) return
 
-.app-shell {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-}
+    try {
+      const parsed = JSON.parse(savedProfile)
+      if (parsed.healthFocus) setHealthFocus(parsed.healthFocus)
+      if (parsed.activeAgent) setActiveAgent(parsed.activeAgent)
+      if (parsed.timezone) setUserTimezone(parsed.timezone)
+    } catch (error) {
+      console.warn('Failed to parse saved profile:', error)
+    }
+  }, [])
 
-.panel {
-  width: min(760px, 100%);
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
-  border-radius: 20px;
-  padding: 28px;
-  box-shadow: 0 12px 28px var(--panel-shadow);
-  transition: background 0.2s ease, border-color 0.2s ease;
-}
+  useEffect(() => {
+    const baseTheme = theme === 'system'
+      ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      : theme
 
-.header-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: flex-start;
-  margin-bottom: 8px;
-}
+    document.documentElement.setAttribute('data-theme', baseTheme)
+    window.localStorage.setItem(THEME_KEY, theme)
+  }, [theme])
 
-h1 {
-  margin: 0 0 8px;
-  font-size: clamp(2rem, 2vw + 1rem, 3rem);
-}
+  useEffect(() => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ healthFocus, activeAgent, timezone: userTimezone }),
+    )
+  }, [healthFocus, activeAgent, userTimezone])
 
-.subtitle {
-  margin: 0 0 20px;
-  color: var(--muted);
-}
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+    const handleThemeChange = () => {
+      if (theme === 'system') {
+        document.documentElement.setAttribute('data-theme', mediaQuery.matches ? 'dark' : 'light')
+      }
+    }
 
-label {
-  display: block;
-  margin-top: 16px;
-  margin-bottom: 8px;
-  font-weight: 600;
-}
+    mediaQuery.addEventListener('change', handleThemeChange)
+    return () => mediaQuery.removeEventListener('change', handleThemeChange)
+  }, [theme])
 
-input,
-textarea,
-select {
-  width: 100%;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--field-border);
-  background: var(--field-bg);
-  color: var(--field-text);
-}
+  const goalList = useMemo(
+    () => goals.split(',').map((goal) => goal.trim()).filter(Boolean),
+    [goals],
+  )
 
-textarea {
-  resize: vertical;
-  min-height: 140px;
-}
+  const activeAgentMeta = AGENT_META[activeAgent] || AGENT_META.zuna
+  const greeting = getGreetingForUser(userTimezone)
+  const currentLocalTime = getCurrentTimeForUser(userTimezone)
 
-button {
-  margin-top: 18px;
-  width: 100%;
-  padding: 12px 16px;
-  border: none;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--button-bg-start), var(--button-bg-end));
-  color: var(--button-text);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.segment,
-.agent-button {
-  width: auto;
-  margin-top: 0;
-  background: var(--segment-bg);
-  color: var(--segment-text);
-  border: 1px solid transparent;
-}
-
-.segment.active {
-  background: var(--segment-active-bg);
-  color: var(--segment-active-text);
-}
-
-.theme-picker {
-  min-width: 180px;
-  margin-top: 8px;
-}
-
-.theme-picker label {
-  margin-top: 0;
-  margin-bottom: 6px;
-}
-
-.reply-box {
-  margin-top: 24px;
-  padding: 18px;
-  border-radius: 16px;
-  background: var(--reply-bg);
-  border: 1px solid var(--reply-border);
-}
-
-.reply-box h2 {
-  margin-top: 0;
-}
-
-.safety-box {
-  background: var(--safety-bg);
-  color: var(--safety-text);
-  border: 1px solid rgba(153, 27, 27, 0.2);
-}
-
-@media (max-width: 640px) {
-  .header-row {
-    flex-direction: column;
+  const setAgent = (agentName) => {
+    setActiveAgent(agentName)
+    if (agentName === 'diabetes') setHealthFocus('diabetes')
+    if (agentName === 'heart_health') setHealthFocus('heart_health')
+    if (agentName === 'muna') setHealthFocus('muna')
+    if (agentName === 'zuna') setHealthFocus('zuna')
   }
 
-  .theme-picker {
-    width: 100%;
+  const sendMessage = async () => {
+    if (!message.trim()) return
+
+    setLoading(true)
+
+    try {
+      const response = await fetch('http://localhost:8000/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message,
+          goals: goalList,
+          context: { source: 'frontend-demo', health_focus: healthFocus },
+          user_profile: { health_focus: healthFocus, timezone: userTimezone },
+          selected_agent: activeAgent,
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Network response was not ok')
+      }
+
+      const data = await response.json()
+      setReply(data.reply)
+      setActiveAgent(data.active_agent || activeAgent)
+      setSafetyWarning(data.safety_warning || '')
+      if (data.active_agent) {
+        setHealthFocus(
+          data.active_agent === 'safety_triage' ? healthFocus : data.active_agent,
+        )
+      }
+    } catch (error) {
+      setReply(
+        'The backend is not running yet. Start the FastAPI server and then try again. ' +
+          error.message,
+      )
+      setActiveAgent('zuna')
+      setSafetyWarning('')
+    } finally {
+      setLoading(false)
+    }
   }
+
+  return (
+    <div className="app-shell">
+      <div className="panel">
+        <div className="header-row">
+          <div>
+            <h1>AI Health Coach</h1>
+            <p className="subtitle">
+              {greeting} — {currentLocalTime}
+            </p>
+            <p className="subtitle" style={{ marginTop: 4 }}>
+              Local timezone: {userTimezone}
+            </p>
+          </div>
+
+          <div className="theme-picker">
+            <label htmlFor="theme-select">Theme</label>
+            <select
+              id="theme-select"
+              value={theme}
+              onChange={(e) => setTheme(e.target.value)}
+            >
+              {THEME_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="onboarding-card" style={{ marginBottom: 16 }}>
+          <h2 style={{ marginBottom: 8 }}>Choose your focus</h2>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {HEALTH_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => {
+                  setHealthFocus(option.value)
+                  setActiveAgent(option.value === 'general_wellness' ? 'zuna' : option.value)
+                }}
+                className={healthFocus === option.value ? 'segment active' : 'segment'}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="agent-switcher" style={{ marginBottom: 12 }}>
+          <strong>Switch agent:</strong>
+          <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="agent-button" onClick={() => setAgent('zuna')}>Zuna — General wellness</button>
+            <button type="button" className="agent-button" onClick={() => setAgent('diabetes')}>Tuna — Diabetes</button>
+            <button type="button" className="agent-button" onClick={() => setAgent('heart_health')}>Suna — Heart health</button>
+            <button type="button" className="agent-button" onClick={() => setAgent('muna')}>Muna — Cancer support</button>
+          </div>
+        </div>
+
+        <div className="agent-badge" style={{ marginBottom: 12 }}>
+          <strong>Active agent:</strong> {activeAgentMeta.displayName}
+        </div>
+
+        <label htmlFor="goals">Goals</label>
+        <input
+          id="goals"
+          value={goals}
+          onChange={(e) => setGoals(e.target.value)}
+          placeholder="sleep, hydration, exercise"
+        />
+
+        <label htmlFor="message">Your message</label>
+        <textarea
+          id="message"
+          rows={6}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="Ask about sleep, blood sugar, heart health, or daily wellbeing..."
+        />
+
+        <button onClick={sendMessage} disabled={loading} className="primary-button">
+          {loading ? 'Sending...' : 'Ask the coach'}
+        </button>
+
+        {safetyWarning && (
+          <div className="safety-box" style={{ marginTop: 16, padding: 12, borderRadius: 8 }}>
+            {safetyWarning}
+          </div>
+        )}
+
+        <div className="reply-box" style={{ marginTop: 16 }}>
+          <h2>Coach response</h2>
+          <p>{reply || 'Your response will appear here.'}</p>
+        </div>
+      </div>
+    </div>
+  )
 }
 
+export default App
