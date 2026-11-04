@@ -20,6 +20,14 @@ def _token(value: str) -> str:
     return token
 
 
+def _unit(value: str) -> str:
+    """Normalize unit spacing/case while preserving meaningful symbols like '%'."""
+    normalized = " ".join(str(value).strip().casefold().split())
+    if not normalized:
+        raise ValueError("Units must not be empty.")
+    return normalized
+
+
 def engineer_descriptive_features(
     record: Mapping[str, Any],
     *,
@@ -51,7 +59,7 @@ def engineer_descriptive_features(
             features["age_band_index"] = int(band)
 
     approved_units = {
-        _token(name): {_token(unit) for unit in units}
+        _token(name): {_unit(unit) for unit in units}
         for name, units in (approved_lab_units or {}).items()
     }
     labs = record.get("labs", {})
@@ -63,7 +71,7 @@ def engineer_descriptive_features(
             raise ValueError(f"Lab feature is not in the approved schema: {lab_name}")
         if not isinstance(observation, Mapping) or "value" not in observation or "unit" not in observation:
             raise ValueError(f"Lab {lab_name} must include value and unit.")
-        unit = _token(str(observation["unit"]))
+        unit = _unit(observation["unit"])
         if unit not in approved_units[lab_name]:
             raise ValueError(f"Unit is not approved for lab {lab_name}: {unit}")
         value = float(observation["value"])

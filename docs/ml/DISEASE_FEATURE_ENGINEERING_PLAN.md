@@ -6,22 +6,21 @@ The existing model training code performs text normalization and TF-IDF unigram/
 
 ## Safe implementation delivered
 
-`backend/ml/feature_engineering.py` is an experimental, opt-in feature-construction scaffold. It supports:
+- `backend/ml/feature_engineering.py` is an experimental, opt-in feature-construction scaffold. It supports age in years and age-band indices only when externally reviewed cutpoints are explicitly provided; numeric lab observations only when test name and unit are explicitly allowlisted; and symptom indicators/combinations only when explicitly configured.
+- `backend/ml/feature_schema.py` provides proposed Tuna/diabetes and Suna/heart-health candidate fields, lab-unit allowlists, and symptom vocabularies. Both schemas are explicitly marked `proposed_not_clinically_approved`; they contain no clinical value ranges, age cutpoints, symptom combinations, score thresholds, or care rules.
+- `tests/test_feature_engineering.py` checks input validation, unit-symbol preservation, and that agent schemas remain unapproved and do not encode thresholds.
 
-- age in years and age-band indices only when externally reviewed cutpoints are explicitly provided;
-- numeric lab observations only when the test name and unit are explicitly allowlisted;
-- symptom indicators and combinations only when explicitly allowlisted/configured.
+The helper does not apply clinical reference intervals, classify a lab as normal/abnormal, infer a diagnosis, calculate a risk score, recommend treatment, or perform triage. It is not integrated into model training or runtime agent responses. Muna remains omitted until product ownership confirms the intended domain.
 
-The helper does not apply clinical reference intervals, classify a lab as normal/abnormal, infer a diagnosis, calculate a risk score, recommend treatment, or perform triage. It is not integrated into model training or runtime agent responses. Unit tests cover the scaffold's basic validation and allowlist behavior.
+## Candidate schemas (for review, not approved for use)
 
-## Agent scope to resolve
+| Agent | Candidate domain | Candidate structured inputs | Current approval |
+| --- | --- | --- | --- |
+| Tuna | Diabetes | Age in years; HbA1c, fasting glucose, random glucose with explicit units; allowlisted symptom indicators | Not clinically approved; no cutpoints, normal/abnormal logic, or symptom interactions |
+| Suna | Heart health | Age in years; HDL, LDL, triglycerides with explicit units; allowlisted symptom indicators | Not clinically approved; no cutpoints, normal/abnormal logic, or symptom interactions |
+| Muna | Unconfirmed | None | Excluded until domain and app mapping are confirmed |
 
-| Agent label | Current repository mapping | Feature-development status |
-| --- | --- | --- |
-| Tuna | Diabetes (`diabetes` agent / `tuna` training label) | Candidate scope; no clinical feature specification approved |
-| Suna | Heart health (`heart_health` agent / `suna` training label) | Candidate scope; no clinical feature specification approved |
-| Muna | Training label exists; no corresponding app agent mapping was confirmed in reviewed source | Product/ML owner must confirm intended domain and mapping before feature design |
-| General wellness / safety triage | Application routes exist | Keep separate from disease-specific prediction; emergency routing needs its own safety validation |
+These are candidate field names for design review, not a recommendation to collect every item. The data owner and clinician must decide whether each field is necessary, lawful, appropriate for the intended population, and supported by a documented source. No clinical value ranges are set in code; engineering type/format bounds must not be confused with medical reference ranges.
 
 ## Required clinical and technical validation before use
 
