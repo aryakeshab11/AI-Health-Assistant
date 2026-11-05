@@ -1,8 +1,0 @@
-Subject: Trial ended and account downgraded
-
-Hi,
-
-Your trial has ended and no payment method was added during the 48-hour grace period. Your account has been downgraded to the Free plan. You can re-upgrade at any time from your account settings.
-
-Thanks,
-AI Health Coach Team
