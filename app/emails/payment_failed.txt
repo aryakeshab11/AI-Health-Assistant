@@ -1,0 +1,10 @@
+Subject: Payment failed — update your card
+
+Hi,
+
+We attempted to charge your card but the payment failed. Please update your payment method to avoid losing Pro access.
+
+Update card: [link to account billing page]
+
+Thanks,
+AI Health Coach Team

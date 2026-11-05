@@ -1,0 +1,12 @@
+# app/emails/trial_end.txt
+
+Subject: Your trial has ended — 48-hour grace to add a payment method
+
+Hi,
+
+Your 7-day trial has ended. You have a 48-hour grace period to add a payment method to continue Pro access. If no payment method is added, your account will be downgraded to Free.
+
+Add card: [link to account billing page]
+
+Thanks,
+AI Health Coach Team

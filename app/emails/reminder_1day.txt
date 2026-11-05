@@ -1,0 +1,12 @@
+# app/emails/reminder_1day.txt
+
+Subject: 1 day left — add a payment method to keep Pro
+
+Hi,
+
+Only 1 day left in your trial. Add a payment method now to enable automatic billing at trial end and keep Pro features.
+
+Add card: [link to account billing page]
+
+Thanks,
+AI Health Coach Team

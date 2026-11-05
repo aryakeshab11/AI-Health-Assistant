@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  cowrie:
+    image: cowrie/cowrie:latest
+    restart: unless-stopped
+    container_name: honeypot-cowrie
+    ports:
+      - "2222:2222"
+      - "2323:2323"
+    volumes:
+      - ./cowrie/var:/cowrie/cowrie-git/var
+      - ./cowrie/etc:/cowrie/cowrie-git/etc
+      - ./cowrie/logs:/cowrie/cowrie-git/log
+    environment:
+      - COWRIE_SSH_PORT=2222
+      - COWRIE_TELNET_PORT=2323
+
+  # Optional lightweight sink for suspicious requests / downloads; keep internal to lab only.
+  sink:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    container_name: honeypot-sink
+    ports:
+      - "8080:80"
+    volumes:
+      - ./sink/html:/usr/share/nginx/html:ro
