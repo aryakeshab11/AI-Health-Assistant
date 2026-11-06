@@ -10,6 +10,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run gitleaks action
-        uses: zricethezav/gitleaks-action@v2.4.0
+        uses: zricethezav/gitleaks-action@v4
         with:
           args: --path=. --config=.gitleaks.toml
