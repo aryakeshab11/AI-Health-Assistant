@@ -13,15 +13,10 @@ async def test_health_check():
 
 
 @pytest.mark.asyncio
-async def test_chat_endpoint(monkeypatch):
-    monkeypatch.setattr(main_module, "call_llm", lambda message, goals=None, context=None, model=None: "fake-reply")
-
+async def test_chat_requires_auth():
     async with AsyncClient(app=main_module.app, base_url="http://test") as ac:
-        response = await ac.post("/chat", json={"message": "hello coach"})
-        assert response.status_code == 200
-        body = response.json()
-        assert body["reply"] == "fake-reply"
-        assert body["model"] == "gpt-4o-mini"
+        response = await ac.post("/chat", json={"message": "hello"})
+        assert response.status_code == 401
 
 
 @pytest.mark.asyncio
