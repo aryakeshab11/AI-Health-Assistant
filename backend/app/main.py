@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from typing import Any
+from typing import Any, Dict, List, Optional
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -30,8 +30,8 @@ app.include_router(qa_router)
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
-    goals: list[str] = Field(default_factory=list, max_length=30)
-    context: dict[str, Any] | None = None
+    goals: List[str] = Field(default_factory=list, max_length=30)
+    context: Optional[Dict[str, Any]] = None
 
 
 class ChatResponse(BaseModel):
@@ -40,14 +40,14 @@ class ChatResponse(BaseModel):
 
 
 @app.get("/health")
-def health_check() -> dict[str, str]:
+def health_check() -> Dict[str, str]:
     return {"status": "ok", "service": "AI-Health-Coach API"}
 
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(
     request: ChatRequest,
-    _principal: dict[str, Any] = Depends(require_api_auth),
+    _principal: Dict[str, Any] = Depends(require_api_auth),
 ) -> ChatResponse:
     if not request.message.strip():
         raise HTTPException(status_code=400, detail="Message is required.")
