@@ -13,3 +13,4 @@ faiss-cpu==1.9.0.post1
 pandas==2.2.3
 kaggle==1.6.17
 python-dotenv==1.0.1
+psycopg2-binary==2.9.9

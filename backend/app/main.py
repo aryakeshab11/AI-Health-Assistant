@@ -5,7 +5,7 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.auth import require_api_auth
 from app.llm import call_llm
@@ -13,29 +13,24 @@ from app.qa import router as qa_router
 
 app = FastAPI(title="AI-Health-Coach API", version="0.1.0")
 
-allowed_origins = [
+origins = [
     origin.strip()
-    for origin in os.getenv(
-        "ALLOWED_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173",
-    ).split(",")
+    for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
     if origin.strip()
 ]
-
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins or ["http://localhost:5173"],
+    allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
-
 app.include_router(qa_router)
 
 
 class ChatRequest(BaseModel):
-    message: str
-    goals: list[str] = []
+    message: str = Field(min_length=1, max_length=8000)
+    goals: list[str] = Field(default_factory=list, max_length=30)
     context: dict[str, Any] | None = None
 
 
@@ -52,9 +47,9 @@ def health_check() -> dict[str, str]:
 @app.post("/chat", response_model=ChatResponse)
 def chat(
     request: ChatRequest,
-    _auth_ok: bool = Depends(require_api_auth),
+    _principal: dict[str, Any] = Depends(require_api_auth),
 ) -> ChatResponse:
-    if not request.message or not request.message.strip():
+    if not request.message.strip():
         raise HTTPException(status_code=400, detail="Message is required.")
 
     model_name = os.getenv("LLM_MODEL", "gpt-4o-mini")

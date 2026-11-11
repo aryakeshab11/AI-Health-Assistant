@@ -7,7 +7,7 @@ from pathlib import Path
 import faiss
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.auth import require_api_auth
 from app.llm import call_llm
@@ -16,8 +16,8 @@ router = APIRouter(prefix="/qa", tags=["qa"])
 
 
 class QARequest(BaseModel):
-    query: str
-    k: int = 5
+    query: str = Field(min_length=1, max_length=8000)
+    k: int = Field(default=5, ge=1, le=20)
 
 
 class QAResponse(BaseModel):
@@ -32,30 +32,30 @@ METADATA_PATH = PROJECT_ROOT / "data" / "doc_metadata.json"
 
 def _load_index():
     if not INDEX_PATH.exists() or not METADATA_PATH.exists():
-        raise HTTPException(
-            status_code=503,
-            detail="QA index not built yet. Run the index builder first.",
-        )
-    index = faiss.read_index(str(INDEX_PATH))
-    with METADATA_PATH.open("r", encoding="utf-8") as f:
-        metadata = json.load(f)
+        raise HTTPException(status_code=503, detail="QA index not built yet. Build the index first.")
+    try:
+        index = faiss.read_index(str(INDEX_PATH))
+        with METADATA_PATH.open("r", encoding="utf-8") as f:
+            metadata = json.load(f)
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail="QA index is unavailable or invalid.") from exc
     return index, metadata
 
 
 def _embed_query(query: str) -> np.ndarray:
     from openai import OpenAI
 
-    api_key = os.getenv("OPEN_AI_KEY") or os.getenv("OPENAI_API_KEY")
+    api_key = os.getenv("OPENAI_API_KEY") or os.getenv("OPEN_AI_KEY")
     if not api_key:
-        raise HTTPException(status_code=503, detail="OPEN_AI_KEY is not configured.")
+        raise HTTPException(status_code=503, detail="Embedding service is not configured.")
 
-    client = OpenAI(api_key=api_key)
-    result = client.embeddings.create(
-        model="text-embedding-3-small",
-        input=[query],
-    )
-    embedding = result.data[0].embedding
-    return np.asarray([embedding], dtype="float32")
+    try:
+        result = OpenAI(api_key=api_key).embeddings.create(
+            model="text-embedding-3-small", input=[query]
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Embedding service is temporarily unavailable.") from exc
+    return np.asarray([result.data[0].embedding], dtype="float32")
 
 
 def _retrieve(query: str, k: int = 5) -> list[str]:
@@ -63,24 +63,15 @@ def _retrieve(query: str, k: int = 5) -> list[str]:
     docs = metadata.get("docs", [])
     if not docs:
         return []
-
-    q = _embed_query(query)
-    _, ids = index.search(q, min(k, len(docs)))
-    retrieved = []
-    for doc_id in ids[0]:
-        if 0 <= int(doc_id) < len(docs):
-            retrieved.append(docs[int(doc_id)])
-    return retrieved
+    _, ids = index.search(_embed_query(query), min(k, len(docs)))
+    return [docs[int(doc_id)] for doc_id in ids[0] if 0 <= int(doc_id) < len(docs)]
 
 
 def build_prompt(question: str, contexts: list[str]) -> str:
-    context_block = "\n\n".join(
-        f"Context {i + 1}:\n{ctx}"
-        for i, ctx in enumerate(contexts)
-    )
+    context_block = "\n\n".join(f"Context {i + 1}:\n{ctx}" for i, ctx in enumerate(contexts))
     return (
-        "You are a careful research assistant. Use only the provided context when answering. "
-        "If the context is insufficient, say so briefly.\n\n"
+        "You are a careful research assistant. Use only the provided context. "
+        "If it is insufficient, say so. This is general information, not medical advice.\n\n"
         f"{context_block}\n\nQuestion: {question}\n\nAnswer:"
     )
 
@@ -88,22 +79,13 @@ def build_prompt(question: str, contexts: list[str]) -> str:
 @router.post("", response_model=QAResponse)
 def ask_question(
     payload: QARequest,
-    _auth_ok: bool = Depends(require_api_auth),
+    _principal: dict = Depends(require_api_auth),
 ) -> QAResponse:
-    if not payload.query or not payload.query.strip():
+    query = payload.query.strip()
+    if not query:
         raise HTTPException(status_code=400, detail="Query is required.")
-
-    contexts = _retrieve(payload.query.strip(), k=payload.k)
+    contexts = _retrieve(query, k=payload.k)
     if not contexts:
-        raise HTTPException(
-            status_code=503,
-            detail="No indexed data available for retrieval.",
-        )
-
-    prompt = build_prompt(payload.query.strip(), contexts)
-    answer = call_llm(
-        prompt,
-        goals=[],
-        context={"retrieved_count": len(contexts)},
-    )
+        raise HTTPException(status_code=503, detail="No indexed data available for retrieval.")
+    answer = call_llm(build_prompt(query, contexts), goals=[], context={"retrieved_count": len(contexts)})
     return QAResponse(answer=answer, sources=contexts)
