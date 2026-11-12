@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from app.auth import require_api_auth
 from app.llm import call_llm
 from app.qa import router as qa_router
+from app.security_middleware import configure_app_security
 
 app = FastAPI(title="AI-Health-Coach API", version="0.1.0")
 
@@ -25,6 +26,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
+configure_app_security(app)
 app.include_router(qa_router)
 
 

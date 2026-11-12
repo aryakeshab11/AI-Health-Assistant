@@ -51,22 +51,21 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r backend/requirements.txt
-          pip install ruff mypy bandit pip-audit safety
+          pip install --requirement backend/requirements.txt
+          pip install ruff mypy bandit pip-audit
 
       - name: Ruff lint
         run: ruff check .
 
       - name: Run mypy
-        run: mypy --ignore-missing-imports . || true
+        run: mypy --ignore-missing-imports .
 
       - name: Dependency audit
         run: |
-          python -m pip_audit --requirement backend/requirements.txt || true
-          safety check -r backend/requirements.txt || true
+          python -m pip_audit --requirement backend/requirements.txt
 
       - name: Bandit security scan
-        run: bandit -r backend -ll || true
+        run: bandit -r backend -ll
 
       - name: Run tests
         run: |
@@ -80,24 +79,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Security gate proof
+      - name: Verify required artifacts exist
         run: |
-          echo "CI security gate passed: lint, tests, dependency audit and static analysis executed."
+          test -f backend/app/tx.py
+          test -f backend/app/network_baseline.py
           test -f docs/RTM.md
           test -f docs/SECURITY_SDLC.md
 
-      - name: Gate decision enforcement
+      - name: Enforce release gate evidence
         run: |
           python - <<'PY'
           import pathlib
           required = [
-              pathlib.Path('docs/RTM.md'),
-              pathlib.Path('docs/SECURITY_SDLC.md'),
               pathlib.Path('backend/app/tx.py'),
               pathlib.Path('backend/app/network_baseline.py'),
+              pathlib.Path('docs/RTM.md'),
+              pathlib.Path('docs/SECURITY_SDLC.md'),
           ]
-          missing = [str(p) for p in required if not p.exists()]
+          missing = [str(path) for path in required if not path.exists()]
           if missing:
-              raise SystemExit(f'Missing required control artifacts: {missing}')
-          print('All required control artifacts are present.')
+              raise SystemExit(f'Missing required security artifacts: {missing}')
+          print('Security release gate evidence present.')
           PY
