@@ -1,38 +1,33 @@
-# Security SDLC and Control Baseline
+# Security SDLC and Verification Gates
 
-This project now includes a practical implementation for the requested controls:
+This defines acceptance checks and evidence for the controls currently being wired into the project. Completion claims must be supported by successful CI runs; deployment owners must retain the run URL and approved risk exceptions with each release.
 
-- transaction rollback guard for failed DB writes
-- network baseline monitoring middleware for unexpected request behavior
-- CI security gates for lint, scanning, dependency audit and evidence checks
-- structured requirements traceability matrix for business, functional and test requirements
-- feedback loop artifacts for operational security updates
+## Lifecycle gates
 
-## Control implementation highlights
+| Phase / gate | Required activity | Acceptance criteria / evidence |
+| --- | --- | --- |
+| Requirements and design | Identify business, functional and security requirements; assess data flows, auth boundaries, failure behavior and operational detection. | RTM IDs and owners exist; design risks have owners and decisions. |
+| Implementation / pull request | Peer review transaction/error paths, auth changes and baseline updates; add/update tests. | Required review completed; tests cover success/failure paths; no secrets introduced. |
+| Build / CI | Run Ruff, unit tests with coverage, dependency audit and Bandit. | All required jobs pass; failure blocks the workflow. Review findings and attach remediation or approved exception. |
+| Release | Review RTM and security results, environment configuration and outstanding risks. | All gate evidence linked; no unresolved critical/high risks without a documented, approved exception. |
+| Operations / post-release | Review incidents, failed transactions, anomalies and deployment feedback. | Record findings and follow-up issues; update requirements, tests, baseline and gates where lessons apply. |
 
-1. Transaction handling
-   - `backend/app/tx.py` introduces a managed transaction context that rolls back on failure.
-   - `backend/app/security_control.py` provides a standard pattern for license creation under transaction control.
+## Operational controls
 
-2. Network behavior baseline
-   - `backend/app/network_baseline.py` defines a default allowed baseline and anomaly detection rules.
-   - `backend/app/security_middleware.py` configures HTTP security headers and baseline enforcement.
-   - `backend/app/main.py` wires the middleware into the FastAPI app.
+- `managed_transaction` commits on success, rolls back on SQLAlchemy and application exceptions, and closes the session.
+- Payment license creation uses the transaction context. External payment processing and database writes are not an atomic distributed transaction; webhook retries/idempotency should be a separate follow-up before production payment reliance.
+- The network baseline middleware is wired into FastAPI. It flags unexpected paths/methods, request-rate excess and server-error spikes in structured logs and a response header. It is detection-only and does not replace authorization or network controls.
+- Baseline history is in-process and per worker. Production deployments should forward anomaly logs to centralized monitoring and tune thresholds using observed traffic. Do not treat the current defaults as a learned production baseline.
 
-3. SDLC security gates and evidence
-   - `.github/workflows/ci.yml` enforces lint, static analysis, dependency audit, bandit security testing, and gate evidence checks.
-   - The workflow blocks release progression unless required documentation and control artifacts exist.
+## Feedback procedure
 
-4. Requirements traceability
-   - `docs/RTM.md` maps each requirement to its owner, control, verification method and evidence location.
+For each security incident, anomaly, transaction failure pattern or post-release finding:
+1. Create a tracked issue with severity, affected release, evidence, and owner; avoid including secrets or sensitive health data in logs.
+2. Link affected RTM requirement(s) and assess whether requirements, tests, detection rules or gates need changes.
+3. Add regression tests and update controls as part of the remediation PR.
+4. Review the CI run and deployment outcome; close the issue only when acceptance evidence is linked.
+5. For accepted risk, record approver, rationale, compensating controls, expiry and review date; reassess at the next release.
 
-5. Operational feedback and security update loop
-   - `docs/SECURITY_SDLC.md` describes how post-release findings and operational security events feed back into requirements testing and controls.
+## Completion status
 
-## Acceptance criteria reached
-
-- transaction rollback is implemented for DB writes
-- rate/behavior anomalies can be flagged by middleware
-- CI includes security validation gates and evidence checks
-- requirement traceability is explicitly recorded
-- security updates feed into SDLC planning and control updates
+Implementation and tests have been committed, but no test runner is available through the repository-edit integration. CI must pass before these controls are considered verified for a release. See `docs/RTM.md` for per-requirement status.

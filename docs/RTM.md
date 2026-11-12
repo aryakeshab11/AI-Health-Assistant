@@ -1,27 +1,18 @@
 # Requirements Traceability Matrix (RTM)
 
-| Requirement ID | Category | Requirement | Owner | Control / Artifact | Verification | Evidence | Status |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| SEC-REQ-01 | transaction-management | Failed transactions must rollback and produce traceable failure signals. | backend-engineering | `backend/app/tx.py`, `backend/app/security_control.py` | unit and integration checks | transaction test output | implemented |
-| SEC-REQ-02 | network-monitoring | Baseline network behavior must be monitored and unusual deviations must be flagged. | platform-security | `backend/app/network_baseline.py`, `backend/app/security_middleware.py` | middleware validation | logs and baseline status headers | implemented |
-| SEC-REQ-03 | sdlc-gates | Security verification gates must run in CI and block progression when unmet. | engineering | `.github/workflows/ci.yml` | CI gate result | GitHub Actions check output | implemented |
-| SEC-REQ-04 | feedback-loop | Operational findings must feed the SDLC backlog and controls update cycle. | security-ops | `docs/SECURITY_SDLC.md` | review record | post-release review and change log | implemented |
-| SEC-REQ-05 | rtm | Requirements traceability matrix must link business, functional and test artifacts. | product-engineering | `docs/RTM.md` | RTM review | requirement-to-test mapping | implemented |
+Status reflects checked-in code and tests, not intended future work. CI evidence is produced by each pull request or push run; retain the run link with the release record.
 
-## Business and functional requirements map
+| Requirement ID | Type | Requirement | Owner | Implementation | Verification | Current status |
+| --- | --- | --- | --- | --- | --- | --- |
+| SEC-REQ-01 | Business / functional | Failed writes roll back; processing failures do not leave partial transactions. | Backend | `backend/app/tx.py`; wired into payment license writes in `backend/app/payments.py` | `test_managed_transaction_*` in `backend/tests/test_api.py` | Implemented; automated tests added, execution pending |
+| SEC-REQ-02 | Functional / security | Compare request paths, methods, rates and server errors with a configurable baseline and flag deviations. | Platform | `backend/app/network_baseline.py`; registered through `configure_app_security` in `backend/app/main.py` | `test_baseline_monitor_*`; runtime event logs and response status header | Implemented as process-local detection; centralized monitoring not implemented |
+| SEC-REQ-03 | Test / release | CI runs tests, coverage, lint, dependency audit and static security scan; failures block the release gate. | Engineering | `.github/workflows/ci.yml` | GitHub Actions run status | Workflow updated; execution pending |
+| SEC-REQ-04 | Business / operational | Post-release findings update requirements, tests and controls. | Security operations | Review procedure in `docs/SECURITY_SDLC.md` | Recorded incident/review and linked follow-up issue/PR | Process defined; operational adoption/evidence pending |
+| SEC-REQ-05 | Business / functional / test | Trace requirements to implementation, tests, owners and release evidence. | Product and engineering | `docs/RTM.md` | RTM review and CI artifact checks | Implemented; release evidence pending |
 
-| Type | Requirement | Related control | Test / Evidence |
-| --- | --- | --- | --- |
-| Business | Secure transaction execution and controlled release process | transaction guard + CI gate | workflow execution, rollback tests |
-| Functional | Detect abnormal request behavior before it causes drift | network baseline middleware | baseline metadata / 429 anomaly responses |
-| Functional | Clear evidence for release acceptance | CI gate and docs | workflow output, artifacts |
-| Test | Demonstrate requirement coverage | RTM and security SDLC doc | RTM review |
+## Gate acceptance criteria
 
-## Sign-off gate
-
-Release progression requires:
-
-- successful CI security gate execution
-- evidence of scan output for dependency and static checks
-- defined owner for remediation or documented risk acceptance
-- RTM review pointing to evidence for each requirement
+- Unit/integration tests pass and meet the configured coverage threshold.
+- Ruff, pip-audit and Bandit complete successfully with no unreviewed blocking findings.
+- Required controls and RTM/SDLC artifacts exist.
+- Any exception is documented with owner, scope, expiry, compensating controls and approval before release.
