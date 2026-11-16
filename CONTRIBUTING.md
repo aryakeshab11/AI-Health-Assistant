@@ -1,10 +1,10 @@
-# Contributing to AI-Health-Coach
+# Contributing to AI-Health-Assistant
 
-Thanks for your interest in contributing to AI-Health-Coach. This project is still in its early stages, so we especially value thoughtful documentation, clean code, and user-focused improvements.
+Thanks for your interest in contributing to AI-Health-Assistant. This project is still in its early stages, so we especially value thoughtful documentation, clean code, and user-focused improvements.
 
 ## Code of conduct
 
-Please read and follow our [Code of Conduct](CODE_OF_CONDUCT.md). We expect all contributors to engage respectfully and professionally.
+Please read and follow our Code of Conduct(CODE_OF_CONDUCT.md). We expect all contributors to engage respectfully and professionally.
 
 ## Ways to contribute
 
