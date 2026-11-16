@@ -1,6 +1,6 @@
-# AI-Health-Coach
+# AI-Health-Assistant
 
-AI-Health-Coach is a FastAPI-based backend providing authentication, a retrieval-augmented QA pipeline over public NHANES dataset, and an LLM wrapper backed by OpenAI.
+AI-Health-Assistant is a FastAPI-based backend providing authentication, a retrieval-augmented QA pipeline over public NHANES dataset, and an LLM wrapper backed by OpenAI.
 
 This branch adds documentation, CI, security checks, payments scaffolding, and improved retrieval provenance.
 
@@ -14,7 +14,6 @@ Prerequisites
 - Python 3.11+
 - Git
 - An OpenAI API key (set OPEN_AI_KEY)
-- Kaggle credentials (kaggle.json in ~/.kaggle or KAGGLE_USERNAME/KAGGLE_KEY env vars)
 - Stripe account for payments (STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET) — see PAYMENT.md
 
 Quick start (development)
@@ -41,8 +40,6 @@ LLM_MODEL=gpt-4o-mini
 OPEN_AI_KEY=sk-...
 DATABASE_URL=sqlite:///./backend/dev.db
 SECRET_KEY=replace-with-long-secret
-KAGGLE_USERNAME=your_kaggle_username
-KAGGLE_KEY=your_kaggle_key
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 
@@ -62,7 +59,7 @@ POST http://localhost:8000/qa
 Body: {"query":"What kind of health data is in this dataset?","k":5}
 
 Security & secrets
-- Never commit API keys or kaggle.json.
+- Never commit API keys.
 - The repository includes GitHub Actions that scan for secrets (gitleaks) and enforce commit signing on PRs.
 
 Paid access & trial
