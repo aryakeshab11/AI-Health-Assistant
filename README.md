@@ -63,7 +63,7 @@ Security & secrets
 - The repository includes GitHub Actions that scan for secrets (gitleaks) and enforce commit signing on PRs.
 
 Paid access & trial
-- The application supports a $1 lifetime license (localized display). A free 7-day trial is available; after the trial the user must explicitly purchase the license. All sales are final—no refunds.
+- The application supports a $2.99/6 Month license (localized display). A free 7-day trial is available; after the trial the user must explicitly purchase the license. All sales are final—no refunds.
 
 Support & troubleshooting
 - See docs/USER_SUPPORT.md and docs/TROUBLESHOOTING.md for common problems and fixes.
