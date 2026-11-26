@@ -13,7 +13,7 @@ Quick links
 Prerequisites
 - Python 3.11+
 - Git
-- An OpenAI API key (set OPEN_AI_KEY)
+- An OpenAI API key
 - Stripe account for payments (STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET) — see PAYMENT.md
 
 Quick start (development)
@@ -21,7 +21,7 @@ Quick start (development)
 1. Clone and switch branch
 
    git clone git@github.com:aryakeshab11/AI-Health-Coach.git
-   cd AI-Health-Coach
+   cd AI-Health-Assistant
    git fetch origin
    git switch chore/docs-ci-setup
 
