@@ -1,0 +1,28 @@
+name: stale
+on:
+  schedule:
+    - cron: '0 5 * * *' # daily 05:00 UTC check
+  workflow_dispatch: {}
+
+permissions:
+  issues: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run stale action
+        uses: actions/stale@v6
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          stale-issue-message: |
+            This issue has been automatically marked as stale because it has not had recent activity. If you still need help, please update the issue and it will be re-opened.
+          days-before-stale: 60
+          days-before-close: 7
+          exempt-issue-labels: |
+            pinned
+            security
+          stale-pr-message: |
+            This PR has been automatically marked as stale due to inactivity.
+          days-before-stale-pr: 90
+          days-before-close-pr: 14
