@@ -2,7 +2,7 @@
 # app/billing/webhooks.py (merge/replace with earlier skeleton)
 
 import os
-from typing import Any, Dict
+from typing import Any
 
 import stripe
 from fastapi import APIRouter, HTTPException, Request
@@ -17,7 +17,7 @@ def send_email(to_email: str, subject: str, body: str):
     print(f"EMAIL to={to_email} subject={subject}\n{body}\n")
 
 
-def update_subscription_record(subscription_data: Dict[str, Any]):
+def update_subscription_record(subscription_data: dict[str, Any]):
     # Upsert local subscription by stripe_subscription_id
     # Minimal implementation: update status and next_billing_at if available
     stripe_sub_id = subscription_data.get('id')
@@ -64,7 +64,7 @@ async def stripe_webhook(request: Request):
             send_email(
                 email,
                 'Your trial is ending soon',
-                f"Your 7-day trial will end soon. Add a card to keep Pro features."
+                "Your 7-day trial will end soon. Add a card to keep Pro features."
             )
         except Exception:
             pass

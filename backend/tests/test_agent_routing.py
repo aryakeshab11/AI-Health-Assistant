@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from backend.app.agents.router import build_agent_response, route_message
+from backend.app.agents.router import build_agent_response
 
 
 def test_routes_diabetes_message():

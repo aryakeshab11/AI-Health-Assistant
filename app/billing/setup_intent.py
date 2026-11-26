@@ -2,6 +2,7 @@
 # app/billing/setup_intent.py
 
 import os
+
 import stripe
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel

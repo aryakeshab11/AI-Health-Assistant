@@ -1,11 +1,12 @@
 # tests: basic unit tests for trial_manager logic using monkeypatch for stripe
 # tests/test_trial_manager.py
 
-import os
+from datetime import UTC, datetime, timedelta
+
 import pytest
-from datetime import datetime, timezone, timedelta
 
 from app.scheduler import trial_manager
+
 
 class DummySub:
     def __init__(self, id, trial_end, customer, metadata=None):
@@ -49,7 +50,7 @@ def monkey_stripe(monkeypatch):
 
 def test_grace_and_downgrade(monkeypatch):
     # Create a subscription that ended 3 days ago and has no payment method
-    past = int((datetime.now(timezone.utc) - timedelta(days=3)).timestamp())
+    past = int((datetime.now(UTC) - timedelta(days=3)).timestamp())
     sub = DummySub('sub_1', past, 'cust_1', metadata={})
     cust = DummyCustomer('cust_1', 'test@example.com')
 

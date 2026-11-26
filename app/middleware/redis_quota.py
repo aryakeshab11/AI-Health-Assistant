@@ -4,7 +4,6 @@
 
 import os
 from datetime import datetime
-from typing import Dict, Optional
 
 import redis
 
@@ -33,7 +32,7 @@ def _consume_quota(user_id: str, tokens: int = 0, queries: int = 1, plan: str = 
     pipe.hincrby(key, 'tokens', tokens)
     pipe.hincrby(key, 'queries', queries)
     pipe.expire(key, 86400)
-    result = pipe.execute()
+    pipe.execute()
 
     current_tokens = int(r.hget(key, 'tokens') or 0)
     current_queries = int(r.hget(key, 'queries') or 0)

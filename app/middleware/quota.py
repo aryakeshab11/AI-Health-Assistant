@@ -1,9 +1,9 @@
 # Quota middleware / helper (FastAPI example)
 # Place under app/middleware/quota.py and import into API routes where you call the LLM
 
-from typing import Optional
-from fastapi import Depends, HTTPException, status
-from datetime import datetime, timedelta
+from datetime import datetime
+
+from fastapi import HTTPException, status
 
 # This is a lightweight in-process quota implementation.
 # For production use, back this by Redis (INCR + EXPIRE) or a DB with row-level locking.
@@ -57,7 +57,7 @@ def check_and_consume_quota(user_id: str, tokens: int = 0, queries: int = 1) -> 
     return True
 
 
-def quota_dependency(user_id: Optional[str] = None):
+def quota_dependency(user_id: str | None = None):
     if not user_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Missing user id')
     allowed = check_and_consume_quota(user_id)

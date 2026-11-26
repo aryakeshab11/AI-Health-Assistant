@@ -1,9 +1,10 @@
 # Admin metrics endpoints (FastAPI example)
 # Keep these simple; production should use auth/role checks.
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import create_engine, text
 import os
+
+from fastapi import APIRouter, HTTPException
+from sqlalchemy import create_engine, text
 
 router = APIRouter(prefix='/admin')
 DATABASE_URL = os.getenv('DATABASE_URL')

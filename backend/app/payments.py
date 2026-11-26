@@ -3,7 +3,8 @@ from __future__ import annotations
 import os
 import uuid
 from datetime import datetime, timedelta
-from fastapi import APIRouter, HTTPException, Request, Depends
+
+from fastapi import APIRouter, HTTPException, Request
 
 try:
     import stripe
@@ -52,7 +53,7 @@ async def create_checkout(request: Request):
     if stripe is None:
         raise HTTPException(status_code=503, detail="Stripe library not configured on server.")
     body = await request.json()
-    country = body.get("country") or "US"
+    body.get("country") or "US"
     price_usd_cents = 100
     try:
         session = stripe.checkout.Session.create(
@@ -87,7 +88,7 @@ async def stripe_webhook(request: Request):
             session_id = obj.get("id")
             if obj.get("amount_total"):
                 amount_usd = obj.get("amount_total") / 100.0
-            key = _create_license(db, provider="stripe", amount_usd=amount_usd, currency=currency, session_id=session_id)
+            _create_license(db, provider="stripe", amount_usd=amount_usd, currency=currency, session_id=session_id)
         finally:
             db.close()
     return {"status": "ok"}

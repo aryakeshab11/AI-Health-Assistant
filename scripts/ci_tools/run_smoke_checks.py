@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+
 import requests
 
 # checks the health endpoint and presence of data/faiss.index

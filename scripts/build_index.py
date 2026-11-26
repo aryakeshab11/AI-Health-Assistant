@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import glob
 import os
-from pathlib import Path
 
 from app.qa import build_faiss_index
 

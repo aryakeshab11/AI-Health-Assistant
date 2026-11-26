@@ -3,7 +3,7 @@
 
 import os
 from datetime import datetime
-from typing import Optional
+
 from sqlalchemy import create_engine, text
 
 DATABASE_URL = os.getenv('DATABASE_URL')
@@ -12,7 +12,7 @@ DATABASE_URL = os.getenv('DATABASE_URL')
 _engine = create_engine(DATABASE_URL) if DATABASE_URL else None
 
 
-def record_usage(user_id: str, event_type: str, model: Optional[str]=None, tokens: Optional[int]=None, estimated_cost_cents: Optional[int]=None, metadata: Optional[dict]=None):
+def record_usage(user_id: str, event_type: str, model: str | None=None, tokens: int | None=None, estimated_cost_cents: int | None=None, metadata: dict | None=None):
     """Record a usage event to the usage_events table. This is used for showing cost and quota dashboards."""
     if _engine is None:
         # In local dev or test, fallback to logging

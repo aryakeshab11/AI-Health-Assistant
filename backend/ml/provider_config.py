@@ -1,21 +1,20 @@
 from dataclasses import dataclass
-from typing import Dict, Optional
 
 
 @dataclass
 class ProviderSpec:
     name: str
     mode: str
-    endpoint: Optional[str] = None
-    api_key_env: Optional[str] = None
-    model_name: Optional[str] = None
+    endpoint: str | None = None
+    api_key_env: str | None = None
+    model_name: str | None = None
     latency_target_ms: int = 1500
     supports_multilingual: bool = False
     local_only: bool = False
     fallback_priority: int = 99
 
 
-PROVIDERS: Dict[str, ProviderSpec] = {
+PROVIDERS: dict[str, ProviderSpec] = {
     "muse_30b": ProviderSpec(
         name="muse_30b",
         mode="local",

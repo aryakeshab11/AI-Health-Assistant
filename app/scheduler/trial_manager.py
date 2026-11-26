@@ -2,8 +2,7 @@
 # app/scheduler/trial_manager.py
 
 import os
-import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import stripe
 from sqlalchemy import create_engine, text
@@ -45,7 +44,7 @@ def run_once():
     # List subscriptions currently in 'trialing'
     subs = stripe.Subscription.list(status='trialing', limit=100)
 
-    now_ts = int(datetime.now(timezone.utc).timestamp())
+    now_ts = int(datetime.now(UTC).timestamp())
 
     for s in subs.auto_paging_iter():
         sub_id = s.id
@@ -77,7 +76,7 @@ def run_once():
 
         if not has_payment_method and not grace_started_at:
             # Start grace window: set metadata on Stripe subscription and notify user
-            now_iso = datetime.now(timezone.utc).isoformat()
+            now_iso = datetime.now(UTC).isoformat()
             try:
                 stripe.Subscription.modify(sub_id, metadata={'grace_started_at': now_iso})
                 # send email to customer to add card
@@ -98,9 +97,9 @@ def run_once():
                 gs_dt = datetime.fromisoformat(grace_started_at)
             except Exception:
                 # if parsing fails, enforce downgrade immediately
-                gs_dt = datetime.now(timezone.utc)
+                gs_dt = datetime.now(UTC)
 
-            elapsed = (datetime.now(timezone.utc) - gs_dt).total_seconds()
+            elapsed = (datetime.now(UTC) - gs_dt).total_seconds()
             if elapsed >= GRACE_WINDOW_SECONDS:
                 # Downgrade: cancel Stripe subscription and mark local DB
                 try:

@@ -1,7 +1,6 @@
+import app.main as main_module
 import pytest
 from httpx import AsyncClient
-
-import app.main as main_module
 
 
 @pytest.mark.asyncio

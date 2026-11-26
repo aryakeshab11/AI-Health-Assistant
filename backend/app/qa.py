@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Iterable, List
 
 import faiss
 import numpy as np
@@ -57,7 +56,7 @@ def _retrieve(query: str, k: int = 5) -> list[str]:
     if not docs:
         return []
     q = _embed_query(query)
-    distances, ids = index.search(q, min(k, len(docs)))
+    _distances, ids = index.search(q, min(k, len(docs)))
     retrieved = []
     for doc_id in ids[0]:
         if 0 <= int(doc_id) < len(docs):
