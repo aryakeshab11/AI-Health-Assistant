@@ -60,9 +60,10 @@ jobs:
 
       - name: Run mypy
         run: |
-          mypy --ignore-missing-imports . || true
-
+          mypy --ignore-missing-imports . ||      
       - name: Run tests
+        working-directory: backend
+        env:
+          PYTHONPATH: .
         run: |
-          cd backend
-          pytest -q
+          python -m pytest -q --maxfail=1
