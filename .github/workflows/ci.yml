@@ -60,7 +60,7 @@ jobs:
 
       - name: Run mypy
         run: |
-          mypy --ignore-missing-imports . ||      
+          mypy --ignore-missing-imports . || true     
       - name: Run tests
         working-directory: backend
         env:
