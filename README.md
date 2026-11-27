@@ -1,6 +1,6 @@
 # AI-Health-Assistant
 
-AI-Health-Assistant is a FastAPI-based backend providing authentication, a retrieval-augmented QA pipeline over public NHANES dataset, and an LLM wrapper backed by OpenAI.
+AI-Health-Assistant is a FastAPI-based backend providing authentication, a retrieval-augmented QA pipeline over public dataset, and an LLM wrapper backed by OpenAI.
 
 This branch adds documentation, CI, security checks, payments scaffolding, and improved retrieval provenance.
 
