@@ -20,7 +20,7 @@ jobs:
       - name: Run tests
         run: |
           cd backend
-          pytest -q --maxfail=1
+          PYTHONPATH=. python -m pytest -q --maxfail=1
       - name: Smoke checks
         run: |
           python scripts/ci_tools/run_smoke_checks.py
