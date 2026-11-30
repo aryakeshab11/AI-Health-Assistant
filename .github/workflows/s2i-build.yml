@@ -1,0 +1,22 @@
+name: s2i-build
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Source to Image Build
+        uses: redhat-actions/s2i-build@v2
+        with:
+          builder_image: registry.access.redhat.com/ubi9/python-311
+          image: ghcr.io/${{ github.repository_owner }}/ai-health-assistant
+          tags: latest
+          path_context: backend
+          log_level: "1"
+          include_git: "false"
