@@ -7,7 +7,7 @@ useDefault = true
 id = "custom-generic-api-key"
 description = "Generic API keys"
 regex = '''(?i)(?:api_key|apikey|access_token|secret_key)\s*[:=]\s*['"]?[A-Za-z0-9_\-]{16,}['"]?'''
-keywords = ["api_key", "apikey", "access_token", "secret_key"]
+keywords = ["api_key", "openai_api_key","apikey", "access_token", "secret_key"]
 
 [allowlist]
 description = "Ignore dependencies, build artifacts, and placeholder env files"
