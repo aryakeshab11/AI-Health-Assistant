@@ -1,245 +1,167 @@
-import { useEffect, useMemo, useState } from 'react'
-import {
-  getClientTimezone,
-  getCurrentTimeForUser,
-  getGreetingForUser,
-} from './timezone'
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
-const STORAGE_KEY = 'ai-health-coach-profile'
-const THEME_KEY = 'ai-health-coach-theme'
-
-const AGENT_META = {
-  general_wellness: { label: 'General wellness', displayName: 'General wellness' },
-  diabetes: { label: 'Tuna', displayName: 'Tuna — Diabetes intelligence' },
-  heart_health: { label: 'Suna', displayName: 'Suna — Heart disease intelligence' },
-  safety_triage: { label: 'Safety triage', displayName: 'Safety triage' },
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #203b35;
+  background: #f5f8f4;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --ink: #203b35;
+  --muted: #647772;
+  --green: #2e715d;
+  --green-dark: #205543;
+  --mint: #e6f1e9;
+  --line: #dce7df;
+  --paper: #fff;
+  --soft: #f7faf6;
+  --accent: #d4e9a6;
+  --shadow: 0 16px 48px rgba(37, 75, 58, .08);
 }
 
-const HEALTH_OPTIONS = [
-  { value: 'general_wellness', label: 'General wellness' },
-  { value: 'diabetes', label: 'Diabetes' },
-  { value: 'heart_health', label: 'Heart health' },
-]
-
-const THEME_OPTIONS = [
-  { value: 'system', label: 'System default' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-]
-
-function App() {
-  const [message, setMessage] = useState('')
-  const [goals, setGoals] = useState('sleep, hydration')
-  const [reply, setReply] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [healthFocus, setHealthFocus] = useState('general_wellness')
-  const [activeAgent, setActiveAgent] = useState('general_wellness')
-  const [safetyWarning, setSafetyWarning] = useState('')
-  const [userTimezone, setUserTimezone] = useState(() => getClientTimezone())
-  const [theme, setTheme] = useState(() => {
-    const savedTheme = window.localStorage.getItem(THEME_KEY)
-    return savedTheme || 'system'
-  })
-
-  useEffect(() => {
-    const savedProfile = window.localStorage.getItem(STORAGE_KEY)
-    if (!savedProfile) return
-
-    try {
-      const parsed = JSON.parse(savedProfile)
-      if (parsed.healthFocus) setHealthFocus(parsed.healthFocus)
-      if (parsed.activeAgent) setActiveAgent(parsed.activeAgent)
-      if (parsed.timezone) setUserTimezone(parsed.timezone)
-    } catch (error) {
-      console.warn('Failed to parse saved profile:', error)
-    }
-  }, [])
-
-  useEffect(() => {
-    const baseTheme = theme === 'system'
-      ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-      : theme
-
-    document.documentElement.setAttribute('data-theme', baseTheme)
-    window.localStorage.setItem(THEME_KEY, theme)
-  }, [theme])
-
-  useEffect(() => {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ healthFocus, activeAgent, timezone: userTimezone }),
-    )
-  }, [healthFocus, activeAgent, userTimezone])
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-    const handleThemeChange = () => {
-      if (theme === 'system') {
-        document.documentElement.setAttribute('data-theme', mediaQuery.matches ? 'dark' : 'light')
-      }
-    }
-
-    mediaQuery.addEventListener('change', handleThemeChange)
-    return () => mediaQuery.removeEventListener('change', handleThemeChange)
-  }, [theme])
-
-  const goalList = useMemo(
-    () => goals.split(',').map((goal) => goal.trim()).filter(Boolean),
-    [goals],
-  )
-
-  const activeAgentMeta = AGENT_META[activeAgent] || AGENT_META.general_wellness
-  const greeting = getGreetingForUser(userTimezone)
-  const currentLocalTime = getCurrentTimeForUser(userTimezone)
-
-  const setAgent = (agentName) => {
-    setActiveAgent(agentName)
-    if (agentName === 'diabetes') setHealthFocus('diabetes')
-    if (agentName === 'heart_health') setHealthFocus('heart_health')
-    if (agentName === 'general_wellness') setHealthFocus('general_wellness')
-  }
-
-  const sendMessage = async () => {
-    if (!message.trim()) return
-
-    setLoading(true)
-
-    try {
-      const response = await fetch('http://localhost:8000/chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          message,
-          goals: goalList,
-          context: { source: 'frontend-demo', health_focus: healthFocus },
-          user_profile: { health_focus: healthFocus, timezone: userTimezone },
-          selected_agent: activeAgent,
-        }),
-      })
-
-      if (!response.ok) {
-        throw new Error('Network response was not ok')
-      }
-
-      const data = await response.json()
-      setReply(data.reply)
-      setActiveAgent(data.active_agent || activeAgent)
-      setSafetyWarning(data.safety_warning || '')
-      if (data.active_agent) {
-        setHealthFocus(
-          data.active_agent === 'safety_triage' ? healthFocus : data.active_agent,
-        )
-      }
-    } catch (error) {
-      setReply(
-        'The backend is not running yet. Start the FastAPI server and then try again. ' +
-          error.message,
-      )
-      setActiveAgent('general_wellness')
-      setSafetyWarning('')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  return (
-    <div className="app-shell">
-      <div className="panel">
-        <div className="header-row">
-          <div>
-            <h1>AI Health Coach</h1>
-            <p className="subtitle">
-              {greeting} — {currentLocalTime}
-            </p>
-            <p className="subtitle" style={{ marginTop: 4 }}>
-              Local timezone: {userTimezone}
-            </p>
-          </div>
-
-          <div className="theme-picker">
-            <label htmlFor="theme-select">Theme</label>
-            <select
-              id="theme-select"
-              value={theme}
-              onChange={(e) => setTheme(e.target.value)}
-            >
-              {THEME_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="onboarding-card" style={{ marginBottom: 16 }}>
-          <h2 style={{ marginBottom: 8 }}>Choose your focus</h2>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {HEALTH_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => {
-                  setHealthFocus(option.value)
-                  setActiveAgent(option.value === 'general_wellness' ? 'general_wellness' : option.value)
-                }}
-                className={healthFocus === option.value ? 'segment active' : 'segment'}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="agent-switcher" style={{ marginBottom: 12 }}>
-          <strong>Switch agent:</strong>
-          <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="agent-button" onClick={() => setAgent('general_wellness')}>General wellness</button>
-            <button type="button" className="agent-button" onClick={() => setAgent('diabetes')}>Tuna — Diabetes</button>
-            <button type="button" className="agent-button" onClick={() => setAgent('heart_health')}>Suna — Heart disease</button>
-          </div>
-        </div>
-
-        <div className="agent-badge" style={{ marginBottom: 12 }}>
-          <strong>Active agent:</strong> {activeAgentMeta.displayName}
-        </div>
-
-        <label htmlFor="goals">Goals</label>
-        <input
-          id="goals"
-          value={goals}
-          onChange={(e) => setGoals(e.target.value)}
-          placeholder="sleep, hydration, exercise"
-        />
-
-        <label htmlFor="message">Your message</label>
-        <textarea
-          id="message"
-          rows={6}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="Ask about sleep, blood sugar, heart health, or daily wellbeing..."
-        />
-
-        <button onClick={sendMessage} disabled={loading} className="primary-button">
-          {loading ? 'Sending...' : 'Ask the coach'}
-        </button>
-
-        {safetyWarning && (
-          <div className="safety-box" style={{ marginTop: 16, padding: 12, borderRadius: 8 }}>
-            {safetyWarning}
-          </div>
-        )}
-
-        <div className="reply-box" style={{ marginTop: 16 }}>
-          <h2>Coach response</h2>
-          <p>{reply || 'Your response will appear here.'}</p>
-        </div>
-      </div>
-    </div>
-  )
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #e9f4ed;
+  --muted: #b2c5bd;
+  --green: #94d3b5;
+  --green-dark: #b9e5cd;
+  --mint: #263d34;
+  --line: #3a5549;
+  --paper: #1d2c26;
+  --soft: #23342c;
+  --accent: #78974f;
+  --shadow: 0 16px 48px rgba(0, 0, 0, .2);
+  background: #14221c;
 }
 
-export default App
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; background: #f5f8f4; color: var(--ink); }
+:root[data-theme='dark'] body { background: #14221c; }
+button, input, select, textarea { font: inherit; }
+a { color: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #d09143; outline-offset: 3px; }
+.app-shell { min-height: 100vh; padding: 22px; background: radial-gradient(ellipse at 86% 4%, rgba(221, 238, 204, .5), transparent 28%), #f5f8f4; }
+:root[data-theme='dark'] .app-shell { background: radial-gradient(ellipse at 86% 4%, rgba(66, 104, 76, .25), transparent 28%), #14221c; }
+.dashboard { max-width: 1160px; margin: 0 auto; }
+.topbar { min-height: 64px; display: flex; align-items: center; gap: 30px; padding: 0 6px 16px; }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none; font: 800 21px Manrope, sans-serif; letter-spacing: -.8px; }
+.brand-mark { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 11px; background: var(--green); color: white; font: 700 25px Manrope; }
+.brand-accent { color: var(--green); }
+.main-nav { display: flex; gap: 25px; margin-left: auto; }
+.main-nav a { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 600; }
+.main-nav a:hover { color: var(--green); }
+.theme-picker { display: flex; align-items: center; gap: 7px; }
+.theme-picker label { font-size: 12px; color: var(--muted); }
+.theme-picker select { width: auto; padding: 8px 26px 8px 10px; }
+select, input, textarea { width: 100%; border: 1px solid var(--line); border-radius: 11px; background: var(--paper); color: var(--ink); padding: 12px 13px; }
+textarea { resize: vertical; min-height: 120px; }
+label { display: block; margin: 0 0 7px; color: var(--ink); font-size: 13px; font-weight: 700; }
+input::placeholder, textarea::placeholder { color: #8b9b95; }
+.welcome-hero { position: relative; overflow: hidden; min-height: 255px; display: grid; grid-template-columns: 1.15fr .85fr; align-items: center; border-radius: 24px; padding: 38px 44px; background: #e8f1df; }
+:root[data-theme='dark'] .welcome-hero { background: #293d31; }
+.hero-copy { position: relative; z-index: 1; max-width: 590px; }
+.eyebrow { display: inline-block; color: var(--green); font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
+h1, h2, h3, p { margin-top: 0; }
+h1, h2, h3 { font-family: Manrope, sans-serif; letter-spacing: -.5px; }
+.welcome-hero h1 { max-width: 580px; margin: 9px 0 10px; font-size: clamp(29px, 4vw, 43px); line-height: 1.12; }
+.welcome-hero p { margin-bottom: 13px; color: var(--muted); font-size: 15px; }
+.local-time { color: var(--muted); font-size: 12px; }
+.hero-art { position: absolute; right: 20px; bottom: 0; width: 42%; height: 100%; overflow: hidden; }
+.sun-orb { position: absolute; top: 28px; right: 24%; width: 75px; aspect-ratio: 1; border-radius: 50%; background: #f5cc7d; }
+.hill { position: absolute; right: -14%; bottom: -34%; width: 125%; height: 78%; border-radius: 50% 50% 0 0; transform: rotate(-8deg); }
+.hill-back { right: 15%; bottom: -49%; background: #a7c7a2; }
+.hill-front { background: #709b79; }
+.hero-person { position: absolute; z-index: 2; right: 38%; bottom: 54px; width: 55px; height: 100px; transform: rotate(-8deg); }
+.hero-person i { position: absolute; top: 0; left: 18px; width: 27px; height: 27px; border-radius: 50%; background: #a65e41; }
+.hero-person b { position: absolute; top: 27px; left: 12px; width: 40px; height: 52px; border-radius: 20px 20px 12px 12px; background: #f2f0d7; box-shadow: -16px 35px 0 -12px #314e43, 24px 37px 0 -12px #314e43; }
+.mood-panel, .care-section, .coach-card, .connection-card { border: 1px solid var(--line); border-radius: 20px; background: var(--paper); box-shadow: var(--shadow); }
+.mood-panel { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 20px; padding: 23px 26px; }
+.mood-panel h2 { margin: 5px 0; font-size: 20px; }
+.mood-panel p, .section-heading > p { margin: 0; color: var(--muted); font-size: 13px; }
+.mood-options { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.mood-choice { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; border: 1px solid var(--line); border-radius: 999px; padding: 0 13px; background: var(--paper); color: var(--ink); font-size: 12px; cursor: pointer; }
+.mood-choice:hover, .mood-choice.selected { border-color: var(--green); background: var(--mint); }
+.section-block { margin: 42px 0; }
+.section-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 17px; }
+.section-heading h2, .care-intro h2, .connection-card h2 { margin: 5px 0 0; font-size: 24px; }
+.section-heading > p { max-width: 390px; }
+.wellness-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.wellness-card { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: 0 8px 30px rgba(37, 75, 58, .05); }
+.wellness-card img { display: block; width: 100%; height: 172px; object-fit: cover; background: #e6f1e9; }
+.wellness-card-copy { padding: 17px 18px 19px; }
+.wellness-card h3 { margin-bottom: 7px; font-size: 17px; }
+.wellness-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.care-section { margin: 0 0 28px; padding: 27px; }
+.care-intro { max-width: 740px; margin-bottom: 20px; }
+.care-intro h2 { margin: 6px 0 9px; font-size: 26px; }
+.care-intro > p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+.field-wide { grid-column: 1 / -1; }
+.optional { color: var(--muted); font-weight: 400; }
+.primary-button, .secondary-button { min-height: 45px; border: 0; border-radius: 11px; padding: 0 18px; background: var(--green); color: #fff; font-weight: 700; cursor: pointer; }
+.primary-button:hover { background: var(--green-dark); }
+.primary-button:disabled, .secondary-button:disabled { opacity: .65; cursor: wait; }
+.care-submit { display: inline-flex; align-items: center; gap: 22px; margin-top: 17px; }
+.care-results { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 20px; }
+.care-results h3 { margin-bottom: 8px; font-size: 17px; }
+.match-reason { max-width: 800px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 15px 0; }
+.result-link { display: inline-flex; justify-content: center; align-items: center; gap: 10px; min-height: 42px; border: 1px solid var(--green); border-radius: 10px; padding: 0 14px; color: var(--green-dark); font-size: 13px; font-weight: 700; text-decoration: none; }
+.result-link:hover { background: var(--mint); }
+.secondary-link { border-color: var(--line); }
+.result-actions > p { color: var(--muted); font-size: 12px; }
+.alternative-path { margin-top: 15px; border-radius: 12px; padding: 15px; background: var(--soft); font-size: 13px; }
+.alternative-path p { margin: 6px 0 0; color: var(--muted); line-height: 1.55; }
+.source-note { margin: 13px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.content-grid { display: grid; grid-template-columns: 1.5fr .7fr; align-items: start; gap: 17px; }
+.coach-card, .connection-card { padding: 24px; }
+.coach-card .section-heading { margin-bottom: 16px; }
+.auth-card { margin-bottom: 19px; border-radius: 13px; padding: 15px; background: var(--soft); }
+.auth-card h3 { margin-bottom: 11px; font-size: 15px; }
+.auth-card input { margin-bottom: 8px; }
+.text-button { border: 0; padding: 4px 0; background: none; color: var(--green); font-size: 12px; font-weight: 700; cursor: pointer; }
+.tiny-text { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.coach-inputs { margin-bottom: 15px; }
+.coach-card > label { margin-top: 12px; }
+.coach-card > textarea { margin-bottom: 13px; }
+.reply-box { margin-top: 17px; border-radius: 13px; padding: 16px; background: var(--soft); }
+.reply-box h3 { margin-bottom: 7px; font-size: 15px; }
+.reply-box p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+.connection-card { position: sticky; top: 20px; }
+.connection-card > p { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.api-url { color: var(--ink); }
+.secondary-button { border: 1px solid var(--line); background: var(--paper); color: var(--green-dark); }
+.secondary-button:hover { background: var(--mint); }
+.care-note { display: flex; gap: 10px; margin-top: 23px; border-top: 1px solid var(--line); padding-top: 17px; color: var(--muted); }
+.care-note > span { color: var(--green); }
+.care-note p { margin: 0; font-size: 12px; line-height: 1.55; }
+.site-footer { display: flex; justify-content: space-between; gap: 14px; padding: 24px 6px 10px; color: var(--muted); font-size: 11px; }
+
+@media (max-width: 760px) {
+  .app-shell { padding: 12px; }
+  .topbar { flex-wrap: wrap; gap: 14px; }
+  .main-nav { order: 3; width: 100%; justify-content: space-between; margin: 0; }
+  .theme-picker { margin-left: auto; }
+  .welcome-hero { min-height: 300px; grid-template-columns: 1fr; padding: 27px 23px; }
+  .hero-art { right: 0; width: 65%; height: 48%; opacity: .8; }
+  .hero-copy { align-self: start; }
+  .mood-panel { align-items: flex-start; flex-direction: column; padding: 20px; }
+  .mood-options { justify-content: flex-start; }
+  .wellness-grid { grid-template-columns: 1fr; }
+  .wellness-card { display: grid; grid-template-columns: 40% 1fr; min-height: 140px; }
+  .wellness-card img { height: 100%; min-height: 140px; }
+  .section-heading { align-items: flex-start; flex-direction: column; }
+  .care-section { padding: 20px; }
+  .content-grid { grid-template-columns: 1fr; }
+  .connection-card { position: static; }
+}
+@media (max-width: 480px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .field-wide { grid-column: auto; }
+  .mood-options { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .mood-choice { justify-content: center; padding: 0 7px; }
+  .wellness-card { grid-template-columns: 1fr; }
+  .wellness-card img { height: 160px; }
+  .site-footer { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
