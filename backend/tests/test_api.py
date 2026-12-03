@@ -1,31 +1,59 @@
+from __future__ import annotations
+
 import pytest
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 
 import app.main as main_module
 
 
 @pytest.mark.asyncio
 async def test_health_check():
-    async with AsyncClient(app=main_module.app, base_url="http://test") as ac:
-        response = await ac.get("/health")
-        assert response.status_code == 200
-        assert response.json()["status"] == "ok"
+    async with AsyncClient(transport=ASGITransport(app=main_module.app), base_url="http://test") as client:
+        response = await client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
 
 
 @pytest.mark.asyncio
-async def test_chat_endpoint(monkeypatch):
+async def test_chat_endpoint_returns_frontend_contract(monkeypatch):
     monkeypatch.setattr(main_module, "call_llm", lambda message, goals=None, context=None, model=None: "fake-reply")
+    async with AsyncClient(transport=ASGITransport(app=main_module.app), base_url="http://test") as client:
+        response = await client.post(
+            "/chat",
+            json={
+                "message": "Can you help me plan a walk?",
+                "goals": ["movement"],
+                "user_profile": {"health_focus": "zuna", "timezone": "UTC"},
+                "selected_agent": "zuna",
+            },
+        )
+    assert response.status_code == 200
+    assert response.json() == {
+        "reply": "fake-reply",
+        "model": "gpt-4o-mini",
+        "active_agent": "zuna",
+        "safety_warning": None,
+    }
 
-    async with AsyncClient(app=main_module.app, base_url="http://test") as ac:
-        response = await ac.post("/chat", json={"message": "hello coach"})
-        assert response.status_code == 200
-        body = response.json()
-        assert body["reply"] == "fake-reply"
-        assert body["model"] == "gpt-4o-mini"
+
+@pytest.mark.asyncio
+async def test_urgent_symptoms_bypass_llm(monkeypatch):
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("LLM must not handle emergency symptoms")
+
+    monkeypatch.setattr(main_module, "call_llm", fail_if_called)
+    async with AsyncClient(transport=ASGITransport(app=main_module.app), base_url="http://test") as client:
+        response = await client.post(
+            "/chat", json={"message": "I have chest pain and trouble breathing", "selected_agent": "zuna"}
+        )
+    assert response.status_code == 200
+    assert response.json()["active_agent"] == "safety_triage"
+    assert "seek immediate medical attention" in response.json()["reply"].lower()
+    assert response.json()["safety_warning"]
 
 
 @pytest.mark.asyncio
 async def test_chat_endpoint_requires_message():
-    async with AsyncClient(app=main_module.app, base_url="http://test") as ac:
-        response = await ac.post("/chat", json={"message": "   "})
-        assert response.status_code == 400
+    async with AsyncClient(transport=ASGITransport(app=main_module.app), base_url="http://test") as client:
+        response = await client.post("/chat", json={"message": "   "})
+    assert response.status_code == 400
