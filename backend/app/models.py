@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Float, DateTime, Boolean
+
+from sqlalchemy import Boolean, Column, DateTime, Float, Integer, String
+
 from app.db import Base
 
 
