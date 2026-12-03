@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import os
-from typing import Any
+from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -11,6 +11,7 @@ from app.agents.router import route_message
 from app.agents.safety import get_safety_notice
 from app.llm import call_llm
 from app.qa import router as qa_router
+from app.security_middleware import configure_app_security
 
 app = FastAPI(title="AI-Health-Assistant API", version="0.2.0")
 

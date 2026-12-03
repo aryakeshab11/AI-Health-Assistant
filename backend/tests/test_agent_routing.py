@@ -10,6 +10,20 @@ def test_routes_diabetes_message():
     assert agent_name == "diabetes"
 
 
+def test_legacy_agent_aliases_resolve_to_canonical_ids():
+    assert route_message("A question", selected_agent="tuna") == "diabetes"
+    assert route_message("A question", selected_agent="suna") == "heart_health"
+    assert route_message("A question", selected_agent="zuna") == "general_wellness"
+    assert route_message("A question", selected_agent="cancer_support") == "muna"
+
+
+def test_unknown_agent_selection_falls_back_to_intent_routing():
+    assert route_message(
+        "How do I manage blood sugar?",
+        selected_agent="not-a-real-agent",
+    ) == "diabetes"
+
+
 def test_routes_heart_health_message():
     agent_name, _ = build_agent_response(
         "What improves heart health with high blood pressure?",

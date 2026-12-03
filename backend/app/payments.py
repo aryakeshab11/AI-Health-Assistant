@@ -3,7 +3,8 @@ from __future__ import annotations
 import os
 import uuid
 from datetime import datetime, timedelta
-from fastapi import APIRouter, HTTPException, Request, Depends
+
+from fastapi import APIRouter, HTTPException, Request
 
 try:
     import stripe
@@ -12,6 +13,7 @@ except Exception:
 
 from app.db import SessionLocal, init_db
 from app.models import License
+from app.tx import TransactionError, managed_transaction
 
 router = APIRouter(prefix="/payments", tags=["payments"]) 
 
@@ -29,22 +31,25 @@ except Exception:
 
 
 def _create_license(session, **kwargs) -> str:
-    key = uuid.uuid4().hex
-    lic = License(
-        license_key=key,
-        user_id=kwargs.get("user_id"),
-        provider=kwargs.get("provider"),
-        amount_usd=kwargs.get("amount_usd", 0.0),
-        currency=kwargs.get("currency", "USD"),
-        amount_local=kwargs.get("amount_local"),
-        session_id=kwargs.get("session_id"),
-        trial_expires_at=kwargs.get("trial_expires_at"),
-        active=kwargs.get("active", True),
-    )
-    session.add(lic)
-    session.commit()
-    session.refresh(lic)
-    return lic.license_key
+    key = kwargs.get("license_key") or uuid.uuid4().hex
+    try:
+        with managed_transaction(session) as tx_session:
+            lic = License(
+                license_key=key,
+                user_id=kwargs.get("user_id"),
+                provider=kwargs.get("provider"),
+                amount_usd=kwargs.get("amount_usd", 0.0),
+                currency=kwargs.get("currency", "USD"),
+                amount_local=kwargs.get("amount_local"),
+                session_id=kwargs.get("session_id"),
+                trial_expires_at=kwargs.get("trial_expires_at"),
+                active=kwargs.get("active", True),
+            )
+            tx_session.add(lic)
+            tx_session.flush()
+            return lic.license_key
+    except TransactionError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @router.post("/checkout")
@@ -79,15 +84,20 @@ async def stripe_webhook(request: Request):
         raise HTTPException(status_code=400, detail=f"Webhook error: {e}")
 
     if event["type"] == "checkout.session.completed":
-        obj = event["data"]["object"]
         db = SessionLocal()
         try:
             amount_usd = 0.0
-            currency = obj.get("currency") or "usd"
-            session_id = obj.get("id")
-            if obj.get("amount_total"):
-                amount_usd = obj.get("amount_total") / 100.0
-            key = _create_license(db, provider="stripe", amount_usd=amount_usd, currency=currency, session_id=session_id)
+            currency = event["data"]["object"].get("currency") or "usd"
+            session_id = event["data"]["object"].get("id")
+            if event["data"]["object"].get("amount_total"):
+                amount_usd = event["data"]["object"].get("amount_total") / 100.0
+            _create_license(
+                db,
+                provider="stripe",
+                amount_usd=amount_usd,
+                currency=currency,
+                session_id=session_id,
+            )
         finally:
             db.close()
     return {"status": "ok"}
@@ -100,7 +110,14 @@ async def start_trial(request: Request):
     db = SessionLocal()
     try:
         trial_expires = datetime.utcnow() + timedelta(days=7)
-        key = _create_license(db, provider="trial", user_id=user_id, amount_usd=0.0, currency="USD", trial_expires_at=trial_expires)
+        key = _create_license(
+            db,
+            provider="trial",
+            user_id=user_id,
+            amount_usd=0.0,
+            currency="USD",
+            trial_expires_at=trial_expires,
+        )
     finally:
         db.close()
     return {"license_key": key, "trial_expires_at": trial_expires.isoformat()}

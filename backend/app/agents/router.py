@@ -20,7 +20,7 @@ def route_message(
     """Choose a supported specialist, always prioritizing urgent-symptom triage."""
     text = (message or "").lower()
     profile = user_profile or {}
-    focus = str(profile.get("health_focus") or profile.get("main_health_focus") or "").lower()
+    focus = str(profile.get("health_focus") or profile.get("main_health_focus") or "").strip().lower()
 
     if detect_urgent_symptoms(message):
         return "safety_triage"
@@ -42,7 +42,7 @@ def route_message(
         token in text for token in ("cancer", "tumor", "oncology", "screening", "chemo", "radiation")
     ):
         return "muna"
-    return "zuna"
+    return "general_wellness"
 
 
 def build_agent_response(
