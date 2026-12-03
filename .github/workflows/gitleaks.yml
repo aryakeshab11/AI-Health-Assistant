@@ -9,7 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: fetch-depth: 0
       - name: Run gitleaks action
-        uses: zricethezav/gitleaks-action@v2.4.0
+        uses: gitleaks/gitleaks-action@v3
         with:
           args: --path=. --config=.gitleaks.toml

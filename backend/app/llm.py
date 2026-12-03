@@ -7,7 +7,7 @@ from openai import OpenAI
 
 
 def get_api_key() -> str | None:
-    return os.getenv("OPEN_AI_KEY") or os.getenv("OPENAI_API_KEY")
+    return os.getenv("OPENAI_API_KEY")
 
 
 def call_llm(

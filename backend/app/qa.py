@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 from typing import Dict, List
 
-import faiss
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -27,7 +26,7 @@ class QAResponse(BaseModel):
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-INDEX_PATH = PROJECT_ROOT / "data" / "faiss.index"
+INDEX_PATH = PROJECT_ROOT / "data"
 METADATA_PATH = PROJECT_ROOT / "data" / "doc_metadata.json"
 
 
@@ -46,9 +45,9 @@ def _load_index():
 def _embed_query(query: str) -> np.ndarray:
     from openai import OpenAI
 
-    api_key = os.getenv("OPENAI_API_KEY") or os.getenv("OPEN_AI_KEY")
+    api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
-        raise HTTPException(status_code=503, detail="Embedding service is not configured.")
+        raise HTTPException(status_code=503, detail="OPENAI_API_KEY is not configured.")
 
     try:
         result = OpenAI(api_key=api_key).embeddings.create(

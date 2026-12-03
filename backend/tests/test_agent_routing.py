@@ -3,10 +3,9 @@ from __future__ import annotations
 from app.agents.router import build_agent_response, route_message
 
 
-def test_routes_diabetes_message_with_canonical_id():
+def test_routes_diabetes_message():
     agent_name, _ = build_agent_response(
-        "How do I manage blood sugar after dinner?",
-        user_profile={"health_focus": "diabetes"},
+        "How do I manage blood sugar after dinner?", user_profile={"health_focus": "diabetes"}
     )
     assert agent_name == "diabetes"
 
@@ -35,17 +34,18 @@ def test_routes_heart_health_message():
 
 def test_routes_general_wellness_when_unmatched():
     agent_name, _ = build_agent_response(
-        "How can I sleep better and reduce stress?",
-        user_profile={"health_focus": "general_wellness"},
+        "How can I sleep better and reduce stress?", user_profile={"health_focus": "zuna"}
     )
-    assert agent_name == "general_wellness"
+    assert agent_name == "zuna"
 
 
-def test_urgent_symptom_routes_to_safety_triage_even_when_agent_selected():
+def test_urgent_symptom_overrides_selected_agent():
     agent_name, response = build_agent_response(
-        "I have chest pain and trouble breathing",
-        selected_agent="tuna",
-        user_profile={"health_focus": "general_wellness"},
+        "I have chest pain and trouble breathing", selected_agent="zuna"
     )
     assert agent_name == "safety_triage"
     assert "seek immediate medical attention" in response.lower()
+
+
+def test_unknown_agent_falls_back_to_intent_routing():
+    assert route_message("How can I improve sleep?", selected_agent="not-an-agent") == "zuna"

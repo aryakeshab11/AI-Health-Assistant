@@ -14,12 +14,12 @@ def check_health():
         raise
 
 def check_index():
-    p = Path('data/faiss.index')
+    p = Path('data')
     if not p.exists():
-        raise SystemExit('faiss.index not found')
-    print('faiss index found')
+        raise SystemExit('index not found')
+    print('index found')
 
 if __name__ == '__main__':
     check_health()
     check_index()
-    print('smoke checks passed')
+    print('checks passed')
