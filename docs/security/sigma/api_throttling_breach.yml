@@ -1,0 +1,32 @@
+title: API Rate Limit or Throttling Breach
+id: aae1a736-34d2-4b15-a9ae-d0f194f7d5a6
+status: experimental
+description: Detects repeated rate-limit or throttling responses that may indicate abuse or service overload.
+author: AI Health Coach Security
+date: 2026-11-02
+logsource:
+  product: webserver
+  service: api
+detection:
+  selection:
+    status_code:
+      - 429
+      - 503
+    response_reason:
+      - 'rate_limited'
+      - 'throttled'
+      - 'backend_overload'
+  condition: selection
+fields:
+  - user
+  - src_ip
+  - endpoint
+  - request_count
+  - provider
+falsepositives:
+  - legitimate traffic bursts
+  - scheduled bulk operations
+level: medium
+tags:
+  - attack.resource_development
+  - attack.denial_of_service

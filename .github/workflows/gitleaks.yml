@@ -1,0 +1,16 @@
+name: gitleaks-scan
+on:
+  push:
+  schedule:
+    - cron: '0 3 * * 0' # weekly
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: fetch-depth: 0
+      - name: Run gitleaks action
+        uses: gitleaks/gitleaks-action@v3
+        with:
+          args: --path=. --config=.gitleaks.toml
