@@ -53,24 +53,30 @@ Your pull request should:
 - follow the project’s coding and documentation standards
 
 ## Issue reporting
+- Search existing issues before opening a new one.
+- Use the provided issue templates (Bug report, Feature request, Question).
+- Provide reproducible steps, environment information, and logs where applicable.
 
-When opening an issue, include:
+## Bug reports
+- Fill out the Bug report template in full. Include stack traces and version information.
 
-- a brief description of the problem or request
-- reproduction steps if applicable
-- expected behavior
-- actual behavior
-- environment details (browser, OS, tooling, etc.)
-- screenshots or logs when helpful
+## Feature requests
+- Use the Feature request template and explain the use case and alternatives.
 
-## Documentation expectations
+## Pull requests
+- Fork the repo and create a feature branch with a descriptive name: `feature/your-feature` or `chore/issue-management`.
+- Keep changes small and focused.
+- Run tests locally and ensure `pytest` passes.
+- Include tests for new behavior where feasible.
+- Follow code style: format with `black` and import-sort with `isort`.
 
-If you change behavior, configuration, or setup, update the relevant documentation.
+## Labels and triage
+- New issues are automatically labeled `triage` and receive a short welcome comment.
+- The repository uses a stale policy to close inactive issues after 60 days (with a 7-day warning).
 
-## Security and privacy
+## Security
+- Do not include secrets, credentials, or personal data in issues or PRs.
+- For security vulnerabilities, please contact the maintainers privately.
 
-Please do not expose secrets or real user data in issues, commits, or PRs. Use environment variables and secure configuration practices for any health-related or AI-related functionality.
-
-## Questions
-
-If you’re unsure where to start, open a discussion or ask in an issue labeled `help wanted` or `good first issue`.
+## Code of Conduct
+By participating in this project you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md) if present. Be respectful and kind.

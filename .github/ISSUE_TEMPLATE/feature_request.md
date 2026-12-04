@@ -1,52 +1,19 @@
+---
 name: Feature request
-about: Suggest an idea or improvement for the project
-title: ""
-labels: ["enhancement"]
-assignees: ""
+about: Suggest an enhancement or new feature
+title: "Feature: <short summary>"
+labels: ["enhancement", "triage"]
+assignees: []
+---
 
-body:
-  - type: markdown
-    attributes:
-      value: |
-        Thank you for suggesting a feature or improvement.
+**Is your feature request related to a problem? Please describe.**
+A clear and concise description of what the problem is. Ex: I'm always frustrated when...
 
-  - type: textarea
-    id: problem
-    attributes:
-      label: Problem or opportunity
-      description: What problem are you trying to solve?
-      placeholder: Describe the user problem or opportunity.
-    validations:
-      required: true
+**Describe the solution you'd like**
+A clear and concise description of what you want to happen.
 
-  - type: textarea
-    id: proposal
-    attributes:
-      label: Proposed solution
-      description: Explain the idea or solution.
-    validations:
-      required: true
+**Describe alternatives you've considered**
+A clear and concise description of any alternative solutions or features you've considered.
 
-  - type: textarea
-    id: alternatives
-    attributes:
-      label: Alternatives considered
-      description: What other approaches did you consider?
-    validations:
-      required: false
-
-  - type: textarea
-    id: impact
-    attributes:
-      label: Expected impact
-      description: What value would this add for users or contributors?
-    validations:
-      required: false
-
-  - type: textarea
-    id: additional
-    attributes:
-      label: Additional context
-      description: Add screenshots, references, or supporting notes.
-    validations:
-      required: false
+**Additional context**
+Add any other context or screenshots about the feature request here.

@@ -1,0 +1,35 @@
+name: welcome-and-triage
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  welcome:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Welcome new issue and add triage label
+        uses: actions/github-script@v6
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const issue = context.payload.issue;
+            const welcome = `Thanks for opening this issue, @${issue.user.login}! A maintainer will triage it soon. If this is a bug, please include steps to reproduce and relevant logs.`;
+            await github.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: welcome
+            });
+            try {
+              await github.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                labels: ['triage']
+              });
+            } catch (err) {
+              // ignore label add failures
+            }

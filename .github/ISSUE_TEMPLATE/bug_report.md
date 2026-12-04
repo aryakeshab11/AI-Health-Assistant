@@ -1,64 +1,30 @@
+---
 name: Bug report
-about: Report a bug or unexpected behavior
-title: ""
-labels: ["bug"]
-assignees: ""
+about: Create a report to help us investigate and fix bugs
+title: "Bug: <short summary>"
+labels: ["bug", "triage"]
+assignees: []
+---
 
-body:
-  - type: markdown
-    attributes:
-      value: |
-        Thanks for taking the time to report a bug.
+**Describe the bug**
+A clear and concise description of what the bug is.
 
-  - type: textarea
-    id: summary
-    attributes:
-      label: Bug summary
-      description: What happened?
-      placeholder: Describe the bug you found
-    validations:
-      required: true
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Go to '...'
+2. Click on '...'
+3. See error
 
-  - type: textarea
-    id: steps
-    attributes:
-      label: Steps to reproduce
-      description: List the steps to reproduce the issue.
-      placeholder: |
-        1. Start the app
-        2. Click on ...
-        3. Observe ...
-    validations:
-      required: true
+**Expected behavior**
+A clear and concise description of what you expected to happen.
 
-  - type: textarea
-    id: expected
-    attributes:
-      label: Expected behavior
-      description: What did you expect to happen?
-    validations:
-      required: true
+**Screenshots/Logs**
+If applicable, add screenshots or log output to help explain your problem.
 
-  - type: textarea
-    id: actual
-    attributes:
-      label: Actual behavior
-      description: What actually happened?
-    validations:
-      required: true
+**Environment (please complete the following information):**
+- OS: [e.g. macOS, Ubuntu]
+- Python version: [e.g. 3.11]
+- Branch: [e.g. feature/auth-db]
 
-  - type: textarea
-    id: environment
-    attributes:
-      label: Environment
-      description: Include browser, OS, versions, and relevant setup details.
-    validations:
-      required: false
-
-  - type: textarea
-    id: additional
-    attributes:
-      label: Additional context
-      description: Add screenshots, logs, or other useful information.
-    validations:
-      required: false
+**Additional context**
+Add any other context about the problem here.
