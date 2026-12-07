@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException
 
 from app.db import SessionLocal
 from app.tx import TransactionError, managed_transaction

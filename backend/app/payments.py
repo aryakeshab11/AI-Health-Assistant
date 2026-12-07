@@ -57,7 +57,7 @@ async def create_checkout(request: Request):
     if stripe is None:
         raise HTTPException(status_code=503, detail="Stripe library not configured on server.")
     body = await request.json()
-    country = body.get("country") or "US"
+    body.get("country") or "US"
     price_usd_cents = 100
     try:
         session = stripe.checkout.Session.create(

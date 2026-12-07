@@ -1,16 +1,15 @@
 from __future__ import annotations
 
-from collections import defaultdict, deque
 import logging
 import time
-from typing import Deque, DefaultDict, Dict, Optional, Set
+from collections import defaultdict, deque
 
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 
 logger = logging.getLogger("security.network_baseline")
 
-DEFAULT_BASELINE: Dict[str, object] = {
+DEFAULT_BASELINE: dict[str, object] = {
     "allowed_methods": {"GET", "POST", "OPTIONS"},
     "expected_paths": {
         "/health",
@@ -34,11 +33,11 @@ class BaselineMonitor:
     Deployments with multiple workers should export these events to shared monitoring.
     """
 
-    def __init__(self, baseline: Optional[Dict[str, object]] = None) -> None:
+    def __init__(self, baseline: dict[str, object] | None = None) -> None:
         self.baseline = {**DEFAULT_BASELINE, **(baseline or {})}
-        self.history: DefaultDict[str, Deque[tuple[float, int]]] = defaultdict(deque)
+        self.history: defaultdict[str, deque[tuple[float, int]]] = defaultdict(deque)
 
-    def evaluate(self, client_ip: str, method: str, path: str, status_code: int) -> Optional[str]:
+    def evaluate(self, client_ip: str, method: str, path: str, status_code: int) -> str | None:
         allowed_methods = self.baseline["allowed_methods"]
         expected_paths = self.baseline["expected_paths"]
         path_prefixes = self.baseline["expected_path_prefixes"]
@@ -66,7 +65,7 @@ class BaselineMonitor:
 
 
 class BaselineMiddleware(BaseHTTPMiddleware):
-    def __init__(self, app, baseline: Optional[Dict[str, object]] = None) -> None:
+    def __init__(self, app, baseline: dict[str, object] | None = None) -> None:
         super().__init__(app)
         self.monitor = BaselineMonitor(baseline)
 

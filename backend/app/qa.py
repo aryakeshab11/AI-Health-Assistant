@@ -3,9 +3,8 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Dict, List
 
-import numpy as np
+import numpy
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
@@ -22,7 +21,7 @@ class QARequest(BaseModel):
 
 class QAResponse(BaseModel):
     answer: str
-    sources: List[str]
+    sources: list[str]
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -58,7 +57,7 @@ def _embed_query(query: str) -> np.ndarray:
     return np.asarray([result.data[0].embedding], dtype="float32")
 
 
-def _retrieve(query: str, k: int = 5) -> List[str]:
+def _retrieve(query: str, k: int = 5) -> list[str]:
     index, metadata = _load_index()
     docs = metadata.get("docs", [])
     if not docs:
@@ -67,7 +66,7 @@ def _retrieve(query: str, k: int = 5) -> List[str]:
     return [docs[int(doc_id)] for doc_id in ids[0] if 0 <= int(doc_id) < len(docs)]
 
 
-def build_prompt(question: str, contexts: List[str]) -> str:
+def build_prompt(question: str, contexts: list[str]) -> str:
     context_block = "\n\n".join(f"Context {i + 1}:\n{ctx}" for i, ctx in enumerate(contexts))
     return (
         "You are a careful research assistant. Use only the provided context. "
@@ -79,7 +78,7 @@ def build_prompt(question: str, contexts: List[str]) -> str:
 @router.post("", response_model=QAResponse)
 def ask_question(
     payload: QARequest,
-    _principal: Dict = Depends(require_api_auth),
+    _principal: dict = Depends(require_api_auth),
 ) -> QAResponse:
     query = payload.query.strip()
     if not query:

@@ -1,18 +1,22 @@
 import json
-from pathlib import Path
-from typing import Dict, List, Tuple
 
 import pandas as pd
+from backend.ml.config import TRAINING_CONFIG
+from backend.ml.preprocessing import normalize_text
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, precision_score, recall_score
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+)
 from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
-
-from backend.ml.config import TRAINING_CONFIG
-from backend.ml.preprocessing import normalize_text
 
 DATASET_PATH = TRAINING_CONFIG["dataset_path"]
 
@@ -34,7 +38,7 @@ def clean_dataset(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def split_data(df: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def split_data(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     y = df["label"]
     X = df["text"]
 
@@ -80,7 +84,7 @@ def build_model(name: str):
     raise ValueError(f"Unknown model: {name}")
 
 
-def evaluate_model(model, X_test: pd.Series, y_test: pd.Series) -> Dict[str, float]:
+def evaluate_model(model, X_test: pd.Series, y_test: pd.Series) -> dict[str, float]:
     preds = model.predict(X_test)
 
     metrics = {
@@ -96,7 +100,7 @@ def evaluate_model(model, X_test: pd.Series, y_test: pd.Series) -> Dict[str, flo
 def train_and_eval():
     df = load_dataset(DATASET_PATH)
     df = clean_dataset(df)
-    train_df, val_df, test_df = split_data(df)
+    train_df, _val_df, test_df = split_data(df)
 
     X_train, y_train = train_df["text"], train_df["label"]
     X_test, y_test = test_df["text"], test_df["label"]

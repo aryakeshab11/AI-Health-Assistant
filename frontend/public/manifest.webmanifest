@@ -1,11 +1,11 @@
 {
-  "name": "AI Health Coach",
-  "short_name": "AI Coach",
+  "name": "AI Health Assistant",
+  "short_name": "AI Assistant",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
-  "description": "AI Health Coach app",
+  "description": "AI Health Assistant app",
   "icons": [
     {
       "src": "/icon-192.png",

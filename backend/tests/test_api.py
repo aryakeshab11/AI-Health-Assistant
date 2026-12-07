@@ -4,8 +4,6 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 import app.main as main_module
-from app.network_baseline import BaselineMonitor
-from app.tx import TransactionError, managed_transaction
 
 
 @pytest.mark.asyncio

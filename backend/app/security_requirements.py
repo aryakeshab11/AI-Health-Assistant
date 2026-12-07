@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List
+from typing import Any
 
-
-SECURITY_REQUIREMENTS: List[Dict[str, Any]] = [
+SECURITY_REQUIREMENTS: list[dict[str, Any]] = [
     {
         "id": "SEC-REQ-01",
         "requirement": "Failed transactions must rollback and produce traceable failure signals.",

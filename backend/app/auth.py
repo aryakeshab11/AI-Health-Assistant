@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from typing import Any, Dict, Optional
+from typing import Any
 
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -11,8 +11,8 @@ security = HTTPBearer(auto_error=False)
 
 
 def require_api_auth(
-    auth: Optional[HTTPAuthorizationCredentials] = Depends(security),
-) -> Dict[str, Any]:
+    auth: HTTPAuthorizationCredentials | None = Depends(security),
+) -> dict[str, Any]:
     """Validate a bearer JWT. AUTH_DISABLED is a local-development-only escape hatch."""
     if os.getenv("AUTH_DISABLED", "false").strip().lower() == "true":
         return {"sub": "local-dev-user"}
