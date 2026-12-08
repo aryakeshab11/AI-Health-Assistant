@@ -493,3 +493,58 @@ button {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
 }
+.voice-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+.voice-language-select {
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-border, currentColor);
+  background: var(--color-bg-surface, transparent);
+  color: inherit;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.9rem;
+}
+.voice-btn {
+  border-radius: 0.5rem;
+  border: 1px solid transparent;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.voice-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.voice-btn--start {
+  background: #10b981;
+  color: #06281e;
+}
+.voice-btn--mute {
+  background: transparent;
+  border-color: var(--color-border, currentColor);
+  color: inherit;
+}
+.voice-btn--stop {
+  background: #ef4444;
+  color: #ffffff;
+}
+.voice-transcript-box {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--color-border, currentColor);
+  background: var(--color-bg-subtle, rbga(255, 255, 255, 0.03));
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.92rem;
+}
+
+.voice-error {
+  color: #f87171;
+  margin: 0;
+}
