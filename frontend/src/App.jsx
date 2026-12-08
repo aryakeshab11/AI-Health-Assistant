@@ -226,13 +226,13 @@ function App() {
                 <p>{reply || 'Your response will appear here.'}</p>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <label className="text-sm">
-                  <span className="mr-2">Spoken language</span>
+              <div className="voice-control">
+                <label className="voice-language-label">
+                  <span>Spoken language</span>
                   <select
+                    className="voice-language-select"
                     value={voiceLanguage}
                     onChange={(e) => setVoiceLanguage(e.target.value)}
-                    className="rounded border px-2 py-1 text-sm"
                   >
                     <option value="auto">Auto-detect (For all language)</option>
                     <option value="Nepali" lang="ne">नेपाली (Nepali)</option>
@@ -248,6 +248,7 @@ function App() {
                 {voiceStatus !== 'live' ? (
                   <button
                     type="button"
+                    className="voice-btn voice-btn--start"
                     disabled={voiceStatus === 'connecting'}
                     onClick={() =>
                       startVoice({
@@ -257,7 +258,6 @@ function App() {
                         mood: selectedMood,
                       })
                     }
-                    className="rounded bg-emerald-500 px-4 py-2 text-sm font-medium text-slate-950"
                   >
                     {voiceStatus === 'connecting' ? 'Connecting mic...' : 'Start live voice'}
                   </button>
@@ -265,15 +265,15 @@ function App() {
                   <>
                     <button
                       type="button"
-                      onClick={voiceToggleMute}
-                      className="rounded border px-3 py-2 text-sm"
+                      className="voice-btn voice-btn--mute"
+                      onClick={ToggleMute}
                     >
                       {voiceIsMuted ? 'Unmute mic' : 'Mute mic'}
                     </button>
                     <button
                       type="button"
-                      onClick={voiceStop}
-                      className="rounded bg-rose-500 px-4 py-2 text-sm font-medium text-white"
+                      className="voice-btn voice-btn--stop"
+                      onClick={stopVoice}
                     >
                       End live voice
                     </button>
@@ -282,8 +282,8 @@ function App() {
               </div>
 
               {(liveTranscript || liveAssistantText || voiceError) && (
-                <div className="mt-4 space-y-2 rounded p-3 text-sm" aria-live="polite">
-                  {voiceError && <p className="text-rose-400">{voiceError}</p>}
+                <div className="voice-transcript-box" aria-live="polite">
+                  {voiceError && <p className="voice-error">{voiceError}</p>}
                   {voiceTranscript && (
                     <p>
                       <strong>You said:</strong> {voiceTranscript}
