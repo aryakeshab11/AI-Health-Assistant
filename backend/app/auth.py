@@ -13,26 +13,35 @@ security = HTTPBearer(auto_error=False)
 def require_api_auth(
     auth: HTTPAuthorizationCredentials | None = Depends(security),
 ) -> dict[str, Any]:
-    """Validate a bearer JWT. AUTH_DISABLED is a local-development-only escape hatch."""
-    if os.getenv("AUTH_DISABLED", "false").strip().lower() == "true":
-        return {"sub": "local-dev-user"}
-
     if auth is None or not auth.credentials:
         raise HTTPException(status_code=401, detail="Authentication required.")
 
+    # App-issued passwordless sessions. Never bypass this in deployed environments.
+    if os.getenv("AUTH_DISABLED", "false").strip().lower() == "true" and os.getenv("APP_ENV", "development") == "development":
+        return {"sub": "local-dev-user", "email": "local@example.test"}
+
+    secret = os.getenv("AUTH_SECRET_KEY", "")
+    if len(secret) >= 32 and not secret.startswith("replace-"):
+        try:
+            return jwt.decode(
+                auth.credentials,
+                secret,
+                algorithms=["HS256"],
+                audience="ai-health-assistant-api",
+                issuer="ai-health-assistant",
+            )
+        except JWTError:
+            pass
+
+    # Keep support for externally-issued RS256 tokens during migration.
     issuer = os.getenv("AUTH_ISSUER")
     audience = os.getenv("AUTH_AUDIENCE")
     public_key = os.getenv("AUTH_PUBLIC_KEY")
-    if not issuer or not audience or not public_key:
+    if issuer and audience and public_key:
+        try:
+            return jwt.decode(auth.credentials, public_key, algorithms=["RS256"], audience=audience, issuer=issuer)
+        except JWTError:
+            pass
+    if not secret and not (issuer and audience and public_key):
         raise HTTPException(status_code=503, detail="Authentication is not configured.")
-
-    try:
-        return jwt.decode(
-            auth.credentials,
-            public_key,
-            algorithms=["RS256"],
-            audience=audience,
-            issuer=issuer,
-        )
-    except JWTError as exc:
-        raise HTTPException(status_code=401, detail="Invalid or expired bearer token.") from exc
+    raise HTTPException(status_code=401, detail="Invalid or expired bearer token.")
