@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.15'
       - name: Install dependencies and checks
         run: |
           python -m pip install --upgrade pip
@@ -55,7 +55,7 @@ jobs:
 
       - name: Run mypy
         run: |
-          mypy --ignore-missing-imports . || true     
+          mypy --ignore-missing-imports . ||    
       - name: Run tests
         working-directory: backend
         env:
