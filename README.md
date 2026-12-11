@@ -1,75 +1,68 @@
-# AI-Health-Coach
+# AI Health Assistant
 
-AI-Health-Coach is a FastAPI-based backend providing authentication, a retrieval-augmented QA pipeline over public NHANES dataset, and an LLM wrapper backed by OpenAI.
+A wellness-focused application with a React/Vite frontend and FastAPI backend. The backend offers a health check, a chat endpoint, specialist routing, urgent-symptom escalation, and an optional retrieval QA endpoint. It is not a substitute for professional medical advice, diagnosis, or treatment.
 
-This branch adds documentation, CI, security checks, payments scaffolding, and improved retrieval provenance.
+## Repository structure
 
-Quick links
-- API: backend/app/main.py
-- QA router: backend/app/qa.py
-- Indexing scripts: scripts/fetch_nhanes.py, scripts/build_index.py
-- Payments scaffolding: backend/app/payments.py
+- `backend/app/` — FastAPI API, assistant routing, LLM integration, and QA endpoint
+- `backend/tests/` — API and routing tests
+- `frontend/` — React/Vite user interface
+- `docs/`, `alembic/`, `scripts/`, `infra/` — project documentation, migrations, tooling, and infrastructure
 
-Prerequisites
-- Python 3.11+
-- Git
-- An OpenAI API key (set OPEN_AI_KEY)
-- Kaggle credentials (kaggle.json in ~/.kaggle or KAGGLE_USERNAME/KAGGLE_KEY env vars)
-- Stripe account for payments (STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET) — see PAYMENT.md
+`AI-Health-Assistant` is the canonical project repository. The separate `backend` and `frontend` repositories are upstream source projects; changes should be made here unless you intentionally maintain a sync workflow.
 
-Quick start (development)
+## Run locally
 
-1. Clone and switch branch
+Requirements: Python 3.11+, Node.js 20+, and npm.
 
-   git clone git@github.com:aryakeshab11/AI-Health-Coach.git
-   cd AI-Health-Coach
-   git fetch origin
-   git switch chore/docs-ci-setup
+1. Copy `.env.example` to `.env` and set `OPENAI_API_KEY` if you want live model responses. Without a key, the backend uses its local fallback behavior.
+2. Start the API:
 
-2. Create venv & install
-
+   ```bash
    cd backend
    python -m venv .venv
+   # macOS/Linux
    source .venv/bin/activate
+   # Windows PowerShell: .venv\\Scripts\\Activate.ps1
    pip install -r requirements.txt
+   uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+   ```
 
-3. Configure environment
+3. In a second terminal, start the UI:
 
-Create a .env (do NOT commit) with at least:
+   ```bash
+   cd frontend
+   npm ci
+   npm run dev
+   ```
 
-LLM_MODEL=gpt-4o-mini
-OPEN_AI_KEY=sk-...
-DATABASE_URL=sqlite:///./backend/dev.db
-SECRET_KEY=replace-with-long-secret
-KAGGLE_USERNAME=your_kaggle_username
-KAGGLE_KEY=your_kaggle_key
-STRIPE_SECRET_KEY=sk_test_...
-STRIPE_WEBHOOK_SECRET=whsec_...
+4. Open `http://localhost:5173`. The UI calls `http://localhost:8000`; set `VITE_API_BASE_URL` in `frontend/.env` to override it. The API accepts local Vite origins through `CORS_ORIGINS`.
 
-4. Initialize DB & run
+## Run with Docker Compose
 
-python -c "from app.database import init_db; init_db()"
-uvicorn app.main:app --reload --port 8000
+From the repository root, copy `.env.example` to `.env`, optionally configure `OPENAI_API_KEY`, then run:
 
-5. Build a quick sample index (fast, low-cost)
+```bash
+docker compose up --build
+```
 
-python scripts/fetch_nhanes.py
-python scripts/build_index.py --sample-rows 500
+Open `http://localhost:5173`; the API health check is at `http://localhost:8000/health`.
 
-6. Try the QA endpoint
+## Validate changes
 
-POST http://localhost:8000/qa
-Body: {"query":"What kind of health data is in this dataset?","k":5}
+```bash
+# Backend tests
+cd backend
+python -m pytest -q
 
-Security & secrets
-- Never commit API keys or kaggle.json.
-- The repository includes GitHub Actions that scan for secrets (gitleaks) and enforce commit signing on PRs.
+# Frontend production build
+cd ../frontend
+npm ci
+npm run build
+```
 
-Paid access & trial
-- The application supports a $1 lifetime license (localized display). A free 7-day trial is available; after the trial the user must explicitly purchase the license. All sales are final—no refunds.
+## API contract
 
-Support & troubleshooting
-- See docs/USER_SUPPORT.md and docs/TROUBLESHOOTING.md for common problems and fixes.
+`POST /chat` accepts `message`, optional `goals`, `context`, `user_profile`, and `selected_agent`. The response contains `reply`, `model`, `active_agent`, and `safety_warning`. Emergency symptom guidance takes precedence over specialist selection and LLM responses.
 
-Contributing
-- See CONTRIBUTING.md for reporting issues and PR guidelines. This repository requires signed commits for PRs.
+Do not commit `.env` files, API keys, patient data, generated caches, or compiled Python files. Use `.env.example` as the safe configuration template.

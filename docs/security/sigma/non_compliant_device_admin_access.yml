@@ -1,0 +1,26 @@
+title: Non-Compliant Device Access to Admin Portal
+id: 52313e86-df3d-4fc8-8b83-f1c4f5be0a6e
+status: experimental
+description: Detects access to admin resources from a non-compliant device.
+author: AI Health Coach Security
+date: 2026-11-02
+logsource:
+  product: cloud
+  service: app_access
+detection:
+  selection:
+    resource: '*admin*'
+    device_compliance: 'non_compliant'
+  condition: selection
+fields:
+  - user
+  - device_id
+  - device_os
+  - device_compliance
+  - src_ip
+falsepositives:
+  - emergency access exception
+level: high
+tags:
+  - attack.initial_access
+  - attack.persistence

@@ -1,54 +1,83 @@
 from __future__ import annotations
 
 import os
+from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from app.agents.router import route_message
+from app.agents.safety import get_safety_notice
+from app.auth import require_api_auth
+from app.auth_routes import router as auth_router
+from app.db import init_db
 from app.llm import call_llm
 from app.qa import router as qa_router
+from app.voice import router as voice_router
 
-app = FastAPI(title="AI-Health-Coach API", version="0.1.0")
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="AI-Health-Assistant API", version="0.3.0", lifespan=lifespan)
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
-
+app.include_router(auth_router)
 app.include_router(qa_router)
+app.include_router(voice_router)
 
 
 class ChatRequest(BaseModel):
-    message: str
-    goals: list[str] = []
+    message: str = Field(max_length=8000)
+    goals: list[str] = Field(default_factory=list, max_length=30)
     context: dict[str, Any] | None = None
+    user_profile: dict[str, Any] | None = None
+    selected_agent: str | None = None
 
 
 class ChatResponse(BaseModel):
     reply: str
     model: str
+    active_agent: str
+    safety_warning: str | None = None
 
 
 @app.get("/health")
 def health_check() -> dict[str, str]:
-    return {"status": "ok", "service": "AI-Health-Coach API"}
+    return {"status": "ok", "service": "AI-Health-Assistant API"}
 
 
 @app.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest) -> ChatResponse:
-    if not request.message or not request.message.strip():
+def chat(request: ChatRequest, _principal: dict = Depends(require_api_auth)) -> ChatResponse:
+    message = request.message.strip()
+    if not message:
         raise HTTPException(status_code=400, detail="Message is required.")
 
+    active_agent = route_message(message, selected_agent=request.selected_agent, user_profile=request.user_profile)
+    safety_warning = get_safety_notice(message)
     model_name = os.getenv("LLM_MODEL", "gpt-4o-mini")
-    reply = call_llm(
-        request.message.strip(),
-        goals=request.goals,
-        context=request.context,
-        model=model_name,
-    )
-    return ChatResponse(reply=reply, model=model_name)
+    if safety_warning:
+        reply = safety_warning
+        active_agent = "safety_triage"
+    else:
+        context = dict(request.context or {})
+        context["user_profile"] = request.user_profile or {}
+        context["active_agent"] = active_agent
+        reply = call_llm(message, goals=request.goals, context=context, model=model_name)
+
+    return ChatResponse(reply=reply, model=model_name, active_agent=active_agent, safety_warning=safety_warning)
