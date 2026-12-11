@@ -64,7 +64,7 @@ pip_audit==2.9.0
 platformdirs==4.3.8
 pox==0.3.6
 ppft==1.7.7
-protobuf==6.32.0
+protobuf==6.33.5
 py-serializable==2.2.0
 pycodestyle==2.14.0
 pycparser==2.22
