@@ -2,8 +2,8 @@
 from pathlib import Path
 import requests
 
-# checks the health endpoint and presence of data/faiss.index
-BASE = 'http://localhost:8000'
+# checks the health endpoint and presence of data.
+BASE = os.getenv("BASE_URL","http://localhost:8000")
 
 def check_health():
     try:

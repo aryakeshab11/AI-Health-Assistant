@@ -11,10 +11,10 @@ if [[ -z "${STRIPE_API_KEY:-}" ]]; then
 fi
 
 # Create product
-echo "Creating Stripe product 'AI Health Coach Base (6-month)'..."
+echo "Creating Stripe product 'AI Health Assistant Base (6-month)'..."
 PRODUCT=$(curl -s -X POST https://api.stripe.com/v1/products \
   -u "$STRIPE_API_KEY": \
-  -d "name=AI Health Coach Base (6-month)" \
+  -d "name=AI Health Assistant Base (6-month)" \
   -d "description=Base tier: $3.99 every 6 months (no ads)." )
 
 PRODUCT_ID=$(echo "$PRODUCT" | jq -r '.id')
