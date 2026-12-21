@@ -218,3 +218,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+*.pyc 
+.venv/
+.venv-*/
+.env
+.env.*
+!.env.example
+data/*.index
+data/kaggle/
+third_party/
+*.log

@@ -11,7 +11,11 @@ class RealTimeSessionRequest(BaseModel):
     goals: str = ""
     mood: str | None = None
 
+<<<<<<< HEAD
 def build_voice_instructions(req: RealTimeSessionRequest) -> str:
+=======
+def build_voice_instructions(req: RealtimeSessionRequest) -> str:
+>>>>>>> 779afd4 (voice.py added for realtime language support)
     lang_rule = (
         "Detect the language the user speak and reply naturally in that same language."
         if req.language == "auto"
