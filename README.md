@@ -13,7 +13,7 @@ A wellness-focused application with a React/Vite frontend and FastAPI backend. T
 
 ## Run locally
 
-Requirements: Python 3.11+, Node.js 20+, and npm.
+Requirements: Python 3.15+, Node.js 22+, and npm.
 
 1. Copy `.env.example` to `.env` and set `OPENAI_API_KEY` if you want live model responses. Without a key, the backend uses its local fallback behavior.
 2. Start the API:

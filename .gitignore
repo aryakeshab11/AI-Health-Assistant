@@ -227,4 +227,5 @@ __marimo__/
 data/*.index
 data/kaggle/
 third_party/
-*.log
+*.logfrontend/.npmrc
+frontend/eval/
