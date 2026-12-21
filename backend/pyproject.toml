@@ -1,3 +1,29 @@
 [tool.pytest.ini_options]
 pythonpath = [".", ".."]
 asyncio_mode = "auto"
+
+# backend/pyproject.toml — [project] dependencies
+dependencies = [
+  "fastapi>=0.168.3,<0.169",
+  "uvicorn[standard]>=0.58.0,<0.59",
+  "pydantic>=2.14.4,<3",
+  "pydantic-settings>=2.16.4,<3",
+  "python-multipart>=0.0.34",
+  "httpx>=0.29.0",
+  "PyJWT>=2.15.1,<3",
+  "cryptography>=51.0.1",
+  "passlib[bcrypt]>=1.7.4",
+  "python-dotenv>=1.2.2",
+  "SQLAlchemy>=2.1.10,<2.2",
+  "aiosqlite>=0.22.1",
+  "openai>=3.74.1,<4",
+  "stripe>=17.2.0,<18",
+  "faiss-cpu>=1.16.1",
+  "numpy>=2.2.0",
+  "pandas>=2.3.2",
+  "scikit-learn>=1.6.1",
+  "scipy>=1.15.2",
+  "kaggle>=1.7.0",
+  "requests>=2.33.0",
+]
+
