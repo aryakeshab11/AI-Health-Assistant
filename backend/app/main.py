@@ -7,12 +7,11 @@ from typing import Any
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-
 from app.agents.router import route_message
 from app.agents.safety import get_safety_notice
 from app.auth import require_api_auth
 from app.auth_routes import router as auth_router
-from app.db import init_db
+from app.database import init_db
 from app.llm import call_llm
 from app.qa import router as qa_router
 from app.voice import router as voice_router
@@ -75,8 +74,8 @@ def chat(request: ChatRequest, _principal: dict = Depends(require_api_auth)) -> 
         reply = safety_warning
         active_agent = "safety_triage"
     else:
-        context = dict(request.context or {})
-        context["user_profile"] = request.user_profile or {}
+        context = dict(payload.context or {})
+        context["user_profile"] = payload.user_profile or {}
         context["active_agent"] = active_agent
         reply = call_llm(message, goals=request.goals, context=context, model=model_name)
 

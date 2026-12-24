@@ -14,7 +14,7 @@ def test_legacy_agent_aliases_resolve_to_canonical_ids():
     assert route_message("A question", selected_agent="tuna") == "diabetes"
     assert route_message("A question", selected_agent="suna") == "heart_health"
     assert route_message("A question", selected_agent="zuna") == "general_wellness"
-    assert route_message("A question", selected_agent="cancer_support") == "muna"
+    assert route_message("A question", selected_agent="muna") == "cancer_support"
 
 
 def test_unknown_agent_selection_falls_back_to_intent_routing():
@@ -36,7 +36,7 @@ def test_routes_general_wellness_when_unmatched():
     agent_name, _ = build_agent_response(
         "How can I sleep better and reduce stress?", user_profile={"health_focus": "zuna"}
     )
-    assert agent_name == "zuna"
+    assert agent_name == "general_wellness"
 
 
 def test_urgent_symptom_overrides_selected_agent():
@@ -48,4 +48,4 @@ def test_urgent_symptom_overrides_selected_agent():
 
 
 def test_unknown_agent_falls_back_to_intent_routing():
-    assert route_message("How can I improve sleep?", selected_agent="not-an-agent") == "zuna"
+    assert route_message("How can I improve sleep?", selected_agent="not-an-agent") == "general_wellness"

@@ -8,7 +8,6 @@ down_revision = '0002_add_subscriptions'
 branch_labels = None
 depends_on = None
 
-
 def upgrade():
     op.create_table(
         'usage_events',

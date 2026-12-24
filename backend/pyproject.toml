@@ -1,3 +1,33 @@
+<<<<<<< Updated upstream
+=======
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+
+
+[project]
+name = "AI-Health-Assistant"
+version = "0.1.0"
+dependencies = [
+    # add your runtime dependencies here, e.g.:
+    "requests>=2.31.0",
+    "pytest-asyncio==1.15.0",
+    "httpx==0.29"
+]
+
+[project.optional-dependencies]
+dev = [
+    "fastapi",
+    "uvicorn",
+    "pytest",
+    "pytest-asyncio",
+]
+
+
+>>>>>>> Stashed changes
 [tool.pytest.ini_options]
 pythonpath = [".", ".."]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

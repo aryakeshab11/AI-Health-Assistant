@@ -31,7 +31,7 @@ async def test_chat_endpoint_returns_frontend_contract(monkeypatch):
     assert response.json() == {
         "reply": "fake-reply",
         "model": "gpt-4o-mini",
-        "active_agent": "zuna",
+        "active_agent": "general_wellness",
         "safety_warning": None,
     }
 

@@ -154,7 +154,7 @@ function App() {
     const query = [treatment.trim(), location.trim(), 'healthcare provider'].join(' ')
     setCareSearch({
       query,
-      mapsUrl: `https://google.com{encodeURIComponent(query)}`,
+      mapsUrl: `https://google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`,
       insurerUrl: insurance.trim()
         ? `https://google.com/search?q=${encodeURIComponent(`${insurance.trim()} official provider directory ${treatment.trim()} ${location.trim()}`)}`
         : null,
@@ -253,9 +253,9 @@ function App() {
                     onClick={() =>
                       startVoice({
                         language: voiceLanguage,
-                        focus: guidanceFocus,
+                        focus: healthFocus,
                         goals,
-                        mood: selectedMood,
+                        mood: mood,
                       })
                     }
                   >
@@ -266,7 +266,7 @@ function App() {
                     <button
                       type="button"
                       className="voice-btn voice-btn--mute"
-                      onClick={ToggleMute}
+                      onClick={voiceToggleMute}
                     >
                       {voiceIsMuted ? 'Unmute mic' : 'Mute mic'}
                     </button>
@@ -281,7 +281,7 @@ function App() {
                 )}
               </div>
 
-              {(liveTranscript || liveAssistantText || voiceError) && (
+              {(voiceTranscript || voiceAssistantText || voiceError) && (
                 <div className="voice-transcript-box" aria-live="polite">
                   {voiceError && <p className="voice-error">{voiceError}</p>}
                   {voiceTranscript && (
