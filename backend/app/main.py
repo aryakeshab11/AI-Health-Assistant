@@ -15,6 +15,8 @@ from app.database import init_db
 from app.llm import call_llm
 from app.qa import router as qa_router
 from app.voice import router as voice_router
+from app.api.meta_webhook import router as meta_webhook_router
+
 
 
 @asynccontextmanager
@@ -39,6 +41,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(qa_router)
 app.include_router(voice_router)
+app.include_router(meta_webhook_router)
 
 
 class ChatRequest(BaseModel):

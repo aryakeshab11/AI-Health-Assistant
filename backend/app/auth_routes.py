@@ -14,7 +14,7 @@ from jose import jwt
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.db import get_db
+from app.database import get_db
 from app.models import EmailLoginCode, User
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
