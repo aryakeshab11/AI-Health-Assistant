@@ -11,7 +11,7 @@ from app.agents.router import route_message
 from app.agents.safety import get_safety_notice
 from app.auth import require_api_auth
 from app.auth_routes import router as auth_router
-from app.database import init_db
+from app.database import init_database
 from app.llm import call_llm
 from app.qa import router as qa_router
 from app.voice import router as voice_router
@@ -21,7 +21,7 @@ from app.api.meta_webhook import router as meta_webhook_router
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    init_db()
+    init_database()
     yield
 
 
@@ -77,8 +77,8 @@ def chat(request: ChatRequest, _principal: dict = Depends(require_api_auth)) -> 
         reply = safety_warning
         active_agent = "safety_triage"
     else:
-        context = dict(payload.context or {})
-        context["user_profile"] = payload.user_profile or {}
+        context = dict(request.context or {})
+        context["user_profile"] = request.user_profile or {}
         context["active_agent"] = active_agent
         reply = call_llm(message, goals=request.goals, context=context, model=model_name)
 

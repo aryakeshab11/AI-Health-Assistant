@@ -10,7 +10,7 @@ from fastapi.responses import PlainTextResponse
 from backend.app.middleware.quota import check_and_consume_quota
 from app.analytics.usage_collector import record_usage
 from app.agents.router import route_message
-
+from app.agents.safety import get_safety_notice
 router = APIRouter()
 
 META_APP_SECRET = os.getenv("META_APP_SECRET", "")
@@ -66,7 +66,16 @@ def _handle_text(hashed_user_id: str, text: str) -> str:
         return "Quota exceeded - try again tomorrow. " + DISCLAIMER
 
     try:
-        reply, is_red_flag, tokens_used = route_message(hashed_user_id, text)
+        active_agent = route_message(text)
+        safety_warning = get_safety_notice(text)
+        is_red_flag = bool(safety_warning or active_agent == "safety_triage")
+
+        if safety_warning:
+            reply = safety_warning
+        else:
+            model_name = os.getenv("LLM_MODEL", "gpt-4o-mini")
+            reply = call_llm(text, goals=[], context={"active_agent": active_agent}, model=model_name)
+        tokens_used = 0 # Update if call_llm returns token counts
     except Exception:
         reply = (
             "Sorry, I had a problem. Try again, or if this is urgent, "

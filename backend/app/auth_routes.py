@@ -6,15 +6,16 @@ import os
 import secrets
 import smtplib
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from jose import jwt
+import jwt
+#from jwt.exceptions import InvalidTokenError
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.database import get_db
+from app.database import get_database
 from app.models import EmailLoginCode, User
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
@@ -77,30 +78,31 @@ def _send_code(email: str, code: str) -> None:
 
 
 @router.post("/request-code", status_code=status.HTTP_202_ACCEPTED)
-def request_code(payload: CodeRequest, db: Session = Depends(get_db)) -> dict[str, str]:
+def request_code(payload: CodeRequest, database: Session = Depends(get_database)) -> dict[str, str]:
     email = _normalize_email(payload.email)
     now = datetime.utcnow()
-    previous = db.query(EmailLoginCode).filter(EmailLoginCode.email == email).first()
+    previous = database.query(EmailLoginCode).filter(EmailLoginCode.email == email).first()
     if previous and previous.created_at > now - timedelta(seconds=CODE_RESEND_SECONDS):
         # Avoid disclosing whether an account exists; also throttle repeated requests.
         return {"message": "If the address can receive email, a sign-in code has been sent."}
 
     code = f"{secrets.randbelow(1_000_000_000):09d}"
     if previous:
-        db.delete(previous)
-    db.add(EmailLoginCode(
+        database.delete(previous)
+        database.flush()
+    database.add(EmailLoginCode(
         email=email,
         code_digest=_code_digest(email, code),
         created_at=now,
         expires_at=now + timedelta(minutes=CODE_TTL_MINUTES),
         attempts=0,
     ))
-    db.commit()
+    database.commit()
     try:
         _send_code(email, code)
     except (OSError, smtplib.SMTPException, ValueError) as exc:
-        db.query(EmailLoginCode).filter(EmailLoginCode.email == email).delete()
-        db.commit()
+        database.query(EmailLoginCode).filter(EmailLoginCode.email == email).delete()
+        database.commit()
         # Do not log recipient, code, SMTP credentials, or raw provider response.
         print(f"OTP email delivery failed ({type(exc).__name__}).")
         raise HTTPException(status_code=503, detail="Email delivery is temporarily unavailable.") from exc
@@ -108,14 +110,14 @@ def request_code(payload: CodeRequest, db: Session = Depends(get_db)) -> dict[st
 
 
 @router.post("/verify-code")
-def verify_code(payload: CodeVerify, db: Session = Depends(get_db)) -> dict[str, str | int]:
+def verify_code(payload: CodeVerify, database: Session = Depends(get_db)) -> dict[str, str | int]:
     email = _normalize_email(payload.email)
     now = datetime.utcnow()
-    entry = db.query(EmailLoginCode).filter(EmailLoginCode.email == email).first()
+    entry = database.query(EmailLoginCode).filter(EmailLoginCode.email == email).first()
     if not entry or entry.expires_at <= now or entry.attempts >= MAX_CODE_ATTEMPTS:
         if entry:
-            db.delete(entry)
-            db.commit()
+            database.delete(entry)
+            database.commit()
         raise HTTPException(status_code=401, detail="Invalid or expired verification code.")
 
     expected = entry.code_digest
@@ -123,19 +125,27 @@ def verify_code(payload: CodeVerify, db: Session = Depends(get_db)) -> dict[str,
     if not hmac.compare_digest(expected, actual):
         entry.attempts += 1
         if entry.attempts >= MAX_CODE_ATTEMPTS:
-            db.delete(entry)
-        db.commit()
+            database.delete(entry)
+        database.commit()
         raise HTTPException(status_code=401, detail="Invalid or expired verification code.")
 
-    db.delete(entry)
-    user = db.query(User).filter(User.email == email).first()
+    database.delete(entry)
+    user = database.query(User).filter(User.email == email).first()
     if user is None:
         user = User(id=str(uuid.uuid4()), email=email, created_at=now)
-        db.add(user)
-    db.commit()
-    expires = now + timedelta(minutes=TOKEN_TTL_MINUTES)
+        database.add(user)
+    database.commit()
+    jwt_now = datetime.now(timezone.utc)
+    jwt_expires = jwt_now + timedelta(minutes=TOKEN_TTL_MINUTES)
     token = jwt.encode(
-        {"sub": user.id, "email": user.email, "iss": "ai-health-assistant", "aud": "ai-health-assistant-api", "iat": now, "exp": expires},
+        {
+            "sub": user.id,
+            "email": user.email,
+            "iss": "ai-health-assistant",
+            "aud": "ai-health-assistant-api",
+            "iat": jwt_now,
+            "exp": jwt_expires
+        },
         _secret(),
         algorithm="HS256",
     )

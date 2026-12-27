@@ -53,15 +53,15 @@ def route_message(
 
     # 3. Intent from message
 
-    if "diabetes" in focus or any(
+    if any(
         token in text for token in ("blood sugar", "glucose", "diabetes", "a1c", "insulin")
     ):
         return "diabetes"
-    if "heart" in focus or any(
+    if any(
         token in text for token in ("heart", "blood pressure", "cardio", "cholesterol", "cardiovascular")
     ):
         return "heart_health"
-    if "cancer" in focus or any(
+    if any(
         token in text for token in ("cancer", "tumor", "oncology", "screening", "chemo", "radiation")
     ):
         return "cancer_support"
